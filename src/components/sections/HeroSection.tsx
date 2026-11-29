@@ -1,527 +1,475 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import HugeIcon from "@/components/ui/HugeIcon";
-import ShimmerButton from "@/components/ui/ShimmerButton";
+import {
+  Calendar,
+  Clock,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Video,
+  Volume2,
+} from "lucide-react";
+import { LANGUAGE_PRESETS, LanguageId, getLanguagePreset } from "@/lib/marketing-data";
+import {
+  CountUpMetric,
+  FizensPillButton,
+} from "@/components/motion/FizensPrimitives";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from "motion/react";
 
-// Pure 3D Composite-only transform styles (Zero Layout Reflows & 100% GPU Hardware Accelerated)
-const positionStyles = [
-  {
-    transform: "translate3d(-250px, 20px, -100px) rotate(-6deg) scale(0.88)",
-    opacity: 0.5,
-    zIndex: 10,
-  },
-  {
-    transform: "translate3d(0px, 0px, 0px) rotate(0deg) scale(1)",
-    opacity: 1,
-    zIndex: 30,
-  },
-  {
-    transform: "translate3d(250px, 20px, -100px) rotate(6deg) scale(0.88)",
-    opacity: 0.5,
-    zIndex: 10,
-  },
+const FIZENS_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+const heroBannerPhrases = [
+  "LANGUAGE COACHING",
+  "LIVE FLUENCY",
+  "GOOGLE MEET STUDIO",
+  "SPANISH · FRENCH · GERMAN · ENGLISH",
 ];
 
-const heroLangPresets: Record<string, {
-  label: string;
-  flag: string;
-  room: string;
-  trackTag: string;
-  dialogues: string[];
-  feedbackNotes: string[];
-}> = {
-  es: {
-    label: "Spanish",
-    flag: "🇪🇸",
-    room: "meet.google.com/cub-spn",
-    trackTag: "Spanish DELE Track",
-    dialogues: [
-      "¡Hola! Let's practice rolling R sounds today.",
-      "«¿Nos pone dos cafés con leche, por favor?»",
-      "Perfect pronunciation on past tense verbs!"
-    ],
-    feedbackNotes: [
-      "\"Excellent pronunciation on rolling R sounds today! Next class: past tense verbs.\"",
-      "\"Great confidence in free speaking! Working on subjunctive mood next session.\"",
-      "\"Spot-on vocabulary usage! Practice the 5 new idioms before Thursday.\""
-    ]
-  },
-  fr: {
-    label: "French",
-    flag: "🇫🇷",
-    room: "meet.google.com/cub-fra",
-    trackTag: "French TEF Track",
-    dialogues: [
-      "Bonjour ! Pratiquons le subjonctif aujourd'hui.",
-      "« Un croissant chaud et un café, s'il vous plaît. »",
-      "Flawless pronunciation on the nasal vowels!"
-    ],
-    feedbackNotes: [
-      "\"Superbe progression sur le passé composé ! Next class: subjonctif.\"",
-      "\"Targeting TEF Canada CLB 7+ benchmarks in our upcoming oral mock.\"",
-      "\"Great natural cadence during our spontaneous dialogue drills.\""
-    ]
-  },
-  de: {
-    label: "German",
-    flag: "🇩🇪",
-    room: "meet.google.com/cub-deu",
-    trackTag: "German Goethe Track",
-    dialogues: [
-      "Hallo! Heute üben wir die Akkusativ-Präpositionen.",
-      "« Könnten Sie das bitte noch einmal wiederholen? »",
-      "Great grasp of TeKaMoLo word order today!"
-    ],
-    feedbackNotes: [
-      "\"Sehr gut! Clear mastery of Dativ endings today. Next: separable verbs.\"",
-      "\"Goethe-Zertifikat B2 oral benchmark simulation completed with high marks.\"",
-      "\"Natural conversational speed achieved in everyday Berlin dialogue.\""
-    ]
-  },
-  en: {
-    label: "English",
-    flag: "🇬🇧",
-    room: "meet.google.com/cub-eng",
-    trackTag: "Executive English Track",
-    dialogues: [
-      "Welcome! Let's rehearse your quarterly pitch.",
-      "« Let's touch base to align our product roadmap. »",
-      "Crisp boardroom cadence and authoritative pacing!"
-    ],
-    feedbackNotes: [
-      "\"Eliminated filler pauses completely during the 10-minute slide walkthrough.\"",
-      "\"Targeted executive presence and persuasive stakeholder objections handling.\"",
-      "\"Spot-on business idioms and international negotiation phrasing.\""
-    ]
-  }
-};
+const learnerAvatars = [
+  { src: "/images/tracks/tutor_alexander.jpg", alt: "Cubicle coach Alexander" },
+  { src: "/images/tracks/spanish.jpg", alt: "Spanish fluency track" },
+  { src: "/images/tracks/french.jpg", alt: "French fluency track" },
+];
 
 export default function HeroSection() {
-  const [cycle, setCycle] = useState(0);
-  const [selectedLang, setSelectedLang] = useState<string>("es");
+  const [selectedLang, setSelectedLang] = useState<LanguageId>("es");
+  const activePreset = getLanguagePreset(selectedLang);
+  const heroRef = useRef<HTMLElement>(null);
 
-  // Independent staggered animation states for each card
-  const [slotIndex, setSlotIndex] = useState(1);
-  const [dateIndex, setDateIndex] = useState(0);
-  const [dialogueIndex, setDialogueIndex] = useState(0);
-  const [dialogueKey, setDialogueKey] = useState(0);
-  const [timerCount, setTimerCount] = useState(18);
-  const [fluencyIndex, setFluencyIndex] = useState(1);
-  const [feedbackIndex, setFeedbackIndex] = useState(0);
-  const [skillIndex, setSkillIndex] = useState(0);
+  const { scrollY, scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const smoothScroll = useSpring(scrollYProgress, {
+    stiffness: 84,
+    damping: 20,
+    mass: 0.45,
+  });
 
-  // Main 3D Card Flipping Cycle (every 4 seconds)
-  useEffect(() => {
-    const cycleInterval = setInterval(() => {
-      setCycle((c) => c + 1);
-    }, 4000);
-    return () => clearInterval(cycleInterval);
-  }, []);
+  // Framer Motion scroll-velocity reactive skew on the giant cobalt marquee
+  const scrollVelocity = useVelocity(scrollY);
+  const smoothVelocity = useSpring(scrollVelocity, { damping: 35, stiffness: 260 });
+  const marqueeSkew = useTransform(smoothVelocity, [-1800, 1800], [-6, 6]);
 
-  // Card 1: Independent slot selector timeline (every 2.5s)
-  useEffect(() => {
-    const slotInterval = setInterval(() => {
-      setSlotIndex((s) => (s + 1) % 3);
-    }, 2500);
-
-    const dateInterval = setInterval(() => {
-      setDateIndex((d) => (d + 1) % 2);
-    }, 5000);
-
-    return () => {
-      clearInterval(slotInterval);
-      clearInterval(dateInterval);
-    };
-  }, []);
-
-  // Card 2: Independent live session & dialogue timeline (every 3.6s + continuous 1s timer)
-  useEffect(() => {
-    const dialogueInterval = setInterval(() => {
-      setDialogueIndex((d) => (d + 1) % 3);
-      setDialogueKey((k) => k + 1);
-    }, 3600);
-
-    const timerInterval = setInterval(() => {
-      setTimerCount((t) => (t >= 59 ? 10 : t + 1));
-    }, 1000);
-
-    return () => {
-      clearInterval(dialogueInterval);
-      clearInterval(timerInterval);
-    };
-  }, []);
-
-  // Card 3: Independent progress & feedback timeline (every 3.2s & 2.1s)
-  useEffect(() => {
-    const fluencyInterval = setInterval(() => {
-      setFluencyIndex((f) => (f + 1) % 3);
-      setFeedbackIndex((b) => (b + 1) % 3);
-    }, 3200);
-
-    const skillInterval = setInterval(() => {
-      setSkillIndex((s) => (s + 1) % 2);
-    }, 2100);
-
-    return () => {
-      clearInterval(fluencyInterval);
-      clearInterval(skillInterval);
-    };
-  }, []);
-
-  const fluencyValues = ["84%", "91%", "97%"];
-
-  const cards = [
-    {
-      id: "booking-card",
-      content: (
-        <>
-          {/* Card Header: Slot Selector & Tutor Profile */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <div className="w-8 h-8 rounded-full bg-accent-blue/10 border border-accent-blue/20 flex items-center justify-center text-accent-blue font-bold text-xs">
-                    DA
-                  </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white animate-pulse" />
-                </div>
-                <div>
-                  <h4 className="font-heading text-xs font-bold text-text-primary leading-tight">Divine Ailemen</h4>
-                  <p className="font-body text-[11px] text-text-secondary">Language Instructor</p>
-                </div>
-              </div>
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                slotIndex === 1 ? "bg-accent-blue/10 text-accent-blue border border-accent-blue/30 scale-105" : "bg-surface-muted border border-border-light text-text-secondary scale-100"
-              }`}>
-                60 min
-              </span>
-            </div>
-
-            {/* Time Slot Options with Viral AE Overshoot Spring Easing */}
-            <div className="space-y-2 mb-4">
-              <div className="text-[11px] font-medium text-text-secondary flex justify-between items-center">
-                <span>Available Slots</span>
-                <span className="font-semibold text-accent-blue transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]">
-                  {dateIndex === 0 ? "Today, Aug 10" : "Tomorrow, Aug 11"}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { time: "10:00 AM", idx: 0 },
-                  { time: "02:30 PM", idx: 1 },
-                  { time: "05:00 PM", idx: 2 },
-                ].map((slot) => {
-                  const isSelected = slotIndex === slot.idx;
-                  return (
-                    <div
-                      key={slot.time}
-                      className={`py-2 px-1 text-center text-xs rounded-lg transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] flex items-center justify-center gap-1 ${
-                        isSelected
-                          ? "bg-accent-blue text-white font-semibold shadow-md border border-accent-blue scale-[1.08] -translate-y-0.5"
-                          : "bg-surface-near-white text-text-secondary border border-border-light font-medium scale-100 translate-y-0 hover:bg-surface-muted"
-                      }`}
-                    >
-                      <span>{slot.time}</span>
-                      {isSelected && (
-                        <HugeIcon name="check" size={12} className="text-white animate-bounce shrink-0" />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Animated Instant Booking Banner */}
-          <div className="p-3 bg-surface-muted/70 border border-border-light rounded-xl space-y-2 relative overflow-hidden">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
-                <HugeIcon name="calendar" size={14} className="text-accent-blue" />
-                <span>Instant Google Meet</span>
-              </div>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-xs shadow-emerald-500 animate-ping" />
-            </div>
-            <p className="font-body text-[11px] text-text-secondary leading-relaxed">
-              Link issued upon booking.
-            </p>
-          </div>
-
-          {/* Action Footer with Tactile Button */}
-          <div className="w-full py-2.5 px-4 tactile-btn btn-tactile-dark rounded-full font-body text-xs font-medium flex items-center justify-between group cursor-pointer">
-            <span>Confirm Trial Session</span>
-            <HugeIcon
-              name="arrow-right"
-              size={14}
-              className={`text-accent-blue transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-                slotIndex === 1 ? 'translate-x-1.5' : 'translate-x-0'
-              }`}
-            />
-          </div>
-        </>
-      )
-    },
-    {
-      id: "live-session-card",
-      content: (
-        <>
-          {/* Card Header: Live Meeting & Continuous Timer Counter */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="relative flex items-center justify-center">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  <div className="absolute w-4 h-4 rounded-full bg-emerald-500/40 animate-ping" />
-                </div>
-                <span className="font-heading text-xs font-bold text-text-primary uppercase tracking-wider">
-                  Live 1-on-1 Lesson
-                </span>
-              </div>
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-accent-blue/10 text-accent-blue border border-accent-blue/20 font-mono">
-                00:24:{timerCount < 10 ? `0${timerCount}` : timerCount}
-              </span>
-            </div>
-
-            {/* Video Call Mockup Container */}
-            <div className="w-full h-[175px] bg-gradient-to-br from-[#0c1836] via-[#07132e] to-[#040a17] rounded-xl border border-blue-900/40 relative overflow-hidden flex flex-col justify-between p-4 shadow-inner">
-              
-              {/* Top Room Tag & Continuous Organic Audio Waveform */}
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-mono text-blue-200/80 bg-white/10 px-2 py-0.5 rounded backdrop-blur-xs">
-                  {heroLangPresets[selectedLang]?.room || "meet.google.com/cub-spn"}
-                </span>
-                
-                {/* 5-Bar Fluid Continuous Audio Wave Equalizer */}
-                <div className="flex gap-1 items-end h-5">
-                  <div className="w-1 bg-accent-blue rounded-t animate-[eqWave_0.8s_ease-in-out_infinite_alternate]" />
-                  <div className="w-1 bg-accent-blue rounded-t animate-[eqWave_1.2s_ease-in-out_infinite_alternate_0.2s]" />
-                  <div className="w-1 bg-accent-blue rounded-t animate-[eqWave_0.95s_ease-in-out_infinite_alternate_0.4s]" />
-                  <div className="w-1 bg-accent-blue rounded-t animate-[eqWave_1.3s_ease-in-out_infinite_alternate_0.15s]" />
-                  <div className="w-1 bg-accent-blue rounded-t animate-[eqWave_0.75s_ease-in-out_infinite_alternate_0.3s]" />
-                </div>
-              </div>
-
-              {/* Dynamic Rotating Chat Dialogue Bubble with Viral AE Pop Bounce */}
-              <div
-                key={`${selectedLang}-${dialogueKey}`}
-                className="bg-white/10 border border-white/20 backdrop-blur-md p-2.5 rounded-lg text-white space-y-1 transform animate-[aeBubblePop_0.6s_cubic-bezier(0.34,1.56,0.64,1)_forwards]"
-              >
-                <div className="flex items-center justify-between text-[10px] text-blue-200">
-                  <span className="font-semibold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Divine ({heroLangPresets[selectedLang]?.label || "Tutor"})
-                  </span>
-                  <span className="text-[9px] opacity-75">Speaking</span>
-                </div>
-                <p className="text-[11px] font-normal leading-snug text-slate-100">
-                  {heroLangPresets[selectedLang]?.dialogues[dialogueIndex % (heroLangPresets[selectedLang]?.dialogues.length || 1)]}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* WhatsApp Integration Status */}
-          <div className="flex items-center justify-between p-3 bg-surface-near-white border border-border-light rounded-xl">
-            <div className="flex items-center gap-2">
-              <HugeIcon name="comment" size={16} className="text-accent-blue animate-bounce" />
-              <div className="text-[11px]">
-                <p className="font-bold text-text-primary">Direct WhatsApp Active</p>
-                <p className="text-text-secondary text-[10px]">Real-time lesson feedback</p>
-              </div>
-            </div>
-            <HugeIcon name="check" size={16} className="text-emerald-600" />
-          </div>
-
-          {/* Footer Callout with Tactile Button */}
-          <div className="flex items-center justify-center gap-2 py-2 px-3 tactile-btn btn-tactile-secondary rounded-full text-xs font-semibold text-text-primary">
-            <HugeIcon name="sparkles" size={14} className="text-accent-blue animate-[spin_6s_linear_infinite]" />
-            <span>Interactive Speaking Practice</span>
-          </div>
-        </>
-      )
-    },
-    {
-      id: "feedback-card",
-      content: (
-        <>
-          {/* Card Header: Progress & Notes */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <HugeIcon name="brain" size={18} className="text-accent-blue" />
-                <h4 className="font-heading text-xs font-bold text-text-primary">Personalized Progress</h4>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-accent-blue text-white shadow-xs">
-                Lesson #3
-              </span>
-            </div>
-
-            {/* Dynamic Fluency Meter Fill with Liquid Bouncy Spring */}
-            <div className="p-3.5 bg-surface-near-white border border-border-light rounded-xl space-y-2 mb-4">
-              <div className="flex justify-between items-center text-xs">
-                <span className="font-medium text-text-secondary">Fluency & Vocabulary</span>
-                <span className="font-bold text-accent-blue font-mono transition-all duration-600 ease-[cubic-bezier(0.34,1.56,0.64,1)]">
-                  {fluencyValues[fluencyIndex]}
-                </span>
-              </div>
-              <div className="w-full h-2 bg-border-light rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-accent-blue rounded-full transition-all duration-800 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
-                  style={{ width: fluencyValues[fluencyIndex] }}
-                />
-              </div>
-            </div>
-
-            {/* Tutor Feedback Note with AE Bouncy Spring Pop */}
-            <div
-              key={`${selectedLang}-${feedbackIndex}`}
-              className="p-3 bg-surface-muted/80 border border-border-light rounded-xl space-y-1.5 animate-[aeBubblePop_0.6s_cubic-bezier(0.34,1.56,0.64,1)_forwards]"
-            >
-              <span className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">
-                Instructor Insight ({heroLangPresets[selectedLang]?.label})
-              </span>
-              <p className="font-body text-[11px] text-text-primary leading-relaxed font-normal">
-                {heroLangPresets[selectedLang]?.feedbackNotes[feedbackIndex % (heroLangPresets[selectedLang]?.feedbackNotes.length || 1)]}
-              </p>
-            </div>
-          </div>
-
-          {/* Rotating Skill Badges with Independent Overshoot Bounce */}
-          <div className="flex flex-wrap gap-1.5">
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-              skillIndex === 0
-                ? "bg-accent-blue/10 border border-accent-blue/40 text-accent-blue font-bold scale-[1.08] shadow-xs"
-                : "bg-surface-near-white border border-border-light text-text-secondary scale-100"
-            }`}>
-              Grammar Breakdown
-            </span>
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-              skillIndex === 1
-                ? "bg-accent-blue/10 border border-accent-blue/40 text-accent-blue font-bold scale-[1.08] shadow-xs"
-                : "bg-surface-near-white border border-border-light text-text-secondary scale-100"
-            }`}>
-              Accent Practice
-            </span>
-          </div>
-
-          {/* Bottom Reminder Card */}
-          <div className="w-full py-2.5 px-4 tactile-btn btn-tactile-secondary rounded-full text-xs font-semibold text-text-primary flex items-center justify-between group">
-            <span>Next Session Scheduled</span>
-            <HugeIcon name="calendar" size={14} className="text-accent-blue" />
-          </div>
-        </>
-      )
-    }
-  ];
+  // Dramatic Fizens scroll choreography: tilted phone straightens & zooms while columns split & banner expands
+  const phoneRotate = useTransform(smoothScroll, [0, 0.85], [12, -4]);
+  const phoneY = useTransform(smoothScroll, [0, 1], [0, -148]);
+  const phoneScale = useTransform(smoothScroll, [0, 0.72], [1, 1.09]);
+  const leftColY = useTransform(smoothScroll, [0, 1], [0, -72]);
+  const leftColX = useTransform(smoothScroll, [0, 1], [0, -52]);
+  const rightColY = useTransform(smoothScroll, [0, 1], [0, -108]);
+  const rightColX = useTransform(smoothScroll, [0, 1], [0, 52]);
+  const bannerScale = useTransform(smoothScroll, [0, 0.72], [0.93, 1.03]);
+  const bannerY = useTransform(smoothScroll, [0, 1], [0, -34]);
+  const bannerTextShift = useTransform(smoothScroll, [0, 1], [0, -540]);
 
   return (
     <section
+      ref={heroRef}
       id="hero"
-      className="pt-[140px] pb-[80px] max-md:pt-[100px] relative overflow-hidden bg-surface-near-white min-h-[640px]"
+      className="relative bg-white pt-20 sm:pt-24 pb-14 overflow-x-clip"
     >
-      {/* Background Mesh Gradient (Landscape for all viewports) */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <Image
-          src="/images/hero_bg_land.png"
-          alt="Hero Background"
-          fill
-          className="object-cover object-center opacity-90"
-          priority
-        />
-        {/* Soft Bottom Fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-surface-near-white via-surface-near-white/60 to-transparent" />
-      </div>
+      {/* Selective organic mesh-masked architectural grid pockets */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-6 h-[560px] fizens-grid-bg"
+      />
 
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 relative z-10 w-full text-center">
-        
-        {/* Header & Tagline */}
-        <div className="w-full max-w-4xl mx-auto mb-12 text-center">
-          <h1 className="font-heading text-4xl sm:text-6xl md:text-[76px] font-bold text-text-primary leading-[1.05] tracking-tight mb-6 w-full text-center">
-            Learn. Speak. <span className="italic text-accent-blue">Succeed.</span>
-          </h1>
-          
-          <p className="font-body text-base sm:text-lg md:text-xl text-text-secondary w-full max-w-2xl mx-auto mb-8 leading-relaxed font-normal text-center">
-            Master new languages with interactive 1-on-1 sessions. Connect directly with your instructor, pick slots that fit your life, and achieve your learning goals.
-          </p>
+      <div className="relative max-w-[1260px] mx-auto px-6">
+        {/* Fizens Iconic 3-Column Editorial Stage */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-start">
+          {/* LEFT COLUMN: 3-Line Masked Editorial Headline + Fizens Pill-Arrow CTA */}
+          <motion.div
+            style={{ y: leftColY, x: leftColX }}
+            className="lg:col-span-4 pt-2 lg:pt-6 space-y-8 relative z-20 will-change-transform"
+          >
+            <h1 className="font-heading text-[2.5rem] sm:text-[3.15rem] xl:text-[3.35rem] font-medium text-[#171717] leading-[1.09] tracking-[-0.03em]">
+              <motion.span
+                initial={{ y: 28, rotate: 1.5 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 0.72, delay: 0.08, ease: FIZENS_EASE }}
+                className="block whitespace-nowrap pb-1 origin-bottom-left will-change-transform"
+              >
+                Start Speaking
+              </motion.span>
+              <motion.span
+                initial={{ y: 34, rotate: 1.5 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 0.72, delay: 0.16, ease: FIZENS_EASE }}
+                className="block whitespace-nowrap pb-1 origin-bottom-left will-change-transform"
+              >
+                Any Language
+              </motion.span>
+              <motion.span
+                initial={{ y: 40, rotate: 1.5 }}
+                animate={{ y: 0, rotate: 0 }}
+                transition={{ duration: 0.72, delay: 0.24, ease: FIZENS_EASE }}
+                className="flex items-center gap-3 text-[#52525b] whitespace-nowrap pb-1 origin-bottom-left will-change-transform"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-10 sm:w-14 h-[1.5px] bg-[#d4d4d8] shrink-0"
+                />
+                <span>With Ease</span>
+              </motion.span>
+            </h1>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <ShimmerButton
-              href="/signup?redirect=/dashboard/book"
-              variant="dark"
-              className="px-8 py-4 text-sm font-semibold shadow-md hover:shadow-lg"
+            <motion.div
+              initial={{ y: 20, scale: 0.94 }}
+              animate={{ y: 0, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.42, ease: FIZENS_EASE }}
+              className="flex flex-wrap items-center gap-5"
             >
-              <span>Start Free Trial</span>
-              <HugeIcon name="arrow-right" size={16} />
-            </ShimmerButton>
+              <FizensPillButton
+                href="/signup?redirect=/dashboard/book"
+                label="Get Started Free"
+                variant="ice"
+              />
+            </motion.div>
+          </motion.div>
+
+          {/* CENTER COLUMN: Tilted Floating Titanium Phone Straddling the Cobalt Banner */}
+          <div className="lg:col-span-4 flex justify-center relative z-30 lg:-mb-28" style={{ perspective: 1200 }}>
+            <motion.div
+              initial={{ y: 34, scale: 0.94 }}
+              animate={{ y: 0, scale: 1 }}
+              transition={{ duration: 0.82, delay: 0.16, ease: FIZENS_EASE }}
+              className="will-change-transform w-[296px] sm:w-[318px]"
+            >
+              <motion.div
+                style={{ rotate: phoneRotate, y: phoneY, scale: phoneScale }}
+                className="will-change-transform"
+              >
+                <div className="fizens-float-slow">
+              {/* Layered Dark Titanium Bezel */}
+              <div className="relative rounded-[48px] bg-gradient-to-b from-[#2a2f3d] via-[#121622] to-[#1e2433] p-[10px] shadow-[0_36px_80px_rgba(0,30,96,0.28),0_12px_24px_rgba(15,23,42,0.14)] ring-1 ring-black/20">
+                {/* Side hardware button details */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -right-[3px] top-28 w-[3px] h-14 rounded-r-sm bg-[#3b4254]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[3px] top-24 w-[3px] h-9 rounded-l-sm bg-[#3b4254]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[3px] top-36 w-[3px] h-9 rounded-l-sm bg-[#3b4254]"
+                />
+
+                {/* Inner Pure White Screen */}
+                <div className="rounded-[38px] bg-white overflow-hidden px-4 pt-3 pb-4 text-[#171717]">
+                  {/* iOS Status Bar + Dynamic Island */}
+                  <div className="flex items-center justify-between px-2 mb-3.5 text-[11px] font-medium text-[#171717]">
+                    <span className="tabular-nums">9:41</span>
+                    <div
+                      aria-hidden="true"
+                      className="w-[74px] h-[20px] rounded-full bg-[#0f172a]"
+                    />
+                    <span className="font-mono text-[10px] text-[#52525b]">5G</span>
+                  </div>
+
+                  {/* Greeting + Tutor Avatar */}
+                  <div className="flex items-center justify-between px-1 mb-3.5">
+                    <div>
+                      <p className="text-[10px] text-[#71717a] leading-tight">
+                        Good morning,
+                      </p>
+                      <p className="font-heading text-sm font-semibold text-[#171717]">
+                        Tunde A.
+                      </p>
+                    </div>
+                    <div className="relative w-8 h-8 rounded-full overflow-hidden ring-2 ring-[#eff4ff] shrink-0">
+                      <Image
+                        src="/images/tracks/tutor_alexander.jpg"
+                        alt="Assigned language tutor"
+                        fill
+                        sizes="32px"
+                        priority
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Interactive Language Track Pills (mirrors Fizens USD/IDR switcher) */}
+                  <div
+                    className="flex items-center justify-between gap-1 mb-3.5 px-0.5"
+                    role="tablist"
+                    aria-label="Preview language tracks"
+                  >
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-[#f4f7fc]">
+                      {LANGUAGE_PRESETS.map((preset) => {
+                        const isActive = preset.id === selectedLang;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            onClick={() => setSelectedLang(preset.id)}
+                            className={`relative px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide transition-colors cursor-pointer ${
+                              isActive
+                                ? "text-white"
+                                : "text-[#52525b] hover:text-[#171717]"
+                            }`}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="hero-phone-lang-tab"
+                                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                                className="absolute inset-0 rounded-full bg-[#0040c1]"
+                              />
+                            )}
+                            <span className="relative z-10">{preset.id.toUpperCase()}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <Link
+                      href="/signup?redirect=/dashboard/book"
+                      className="text-[10px] font-medium text-[#0040c1] hover:underline whitespace-nowrap"
+                    >
+                      + Book Slot
+                    </Link>
+                  </div>
+
+                  {/* Signature Electric Cobalt Live Session Pass Card */}
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={activePreset.id}
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                      transition={{ duration: 0.22, ease: FIZENS_EASE }}
+                      className="relative rounded-[20px] bg-gradient-to-br from-[#071f66] via-[#0040c1] to-[#3478ff] text-white p-4 mb-4 overflow-hidden shadow-[0_14px_28px_rgba(0,64,193,0.28)]"
+                    >
+                      {/* Geometric diagonal sheen like Fizens Card */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-6 -top-8 w-28 h-44 rotate-[18deg] bg-white/12"
+                      />
+                      <div className="relative z-10 flex items-center justify-between text-[10px] text-blue-100 mb-3">
+                        <span className="font-medium">Cubicle Studio</span>
+                        <span className="font-mono">{activePreset.levelRange}</span>
+                      </div>
+                      <p className="relative z-10 font-heading text-lg font-semibold leading-tight mb-1">
+                        {activePreset.trackName}
+                      </p>
+                      <p className="relative z-10 text-[11px] text-blue-100/90 line-clamp-1 mb-3">
+                        &ldquo;{activePreset.sampleLine}&rdquo;
+                      </p>
+                      <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-blue-200 pt-2 border-t border-white/15">
+                        <span className="truncate">{activePreset.roomCode}</span>
+                        <span className="shrink-0 ml-2">60m</span>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* 3 Circular Quick-Action Buttons (mirrors Top-up / Withdraw / Transfer) */}
+                  <div className="grid grid-cols-3 gap-2 mb-4 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center">
+                        <Video size={14} />
+                      </span>
+                      <span className="text-[10px] text-[#52525b] font-medium">Meet</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center">
+                        <Volume2 size={14} />
+                      </span>
+                      <span className="text-[10px] text-[#52525b] font-medium">Cadence</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center">
+                        <RefreshCw size={14} />
+                      </span>
+                      <span className="text-[10px] text-[#52525b] font-medium">Shift</span>
+                    </div>
+                  </div>
+
+                  {/* Upcoming Sessions Feed (mirrors Fizens Transactions feed) */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-semibold text-[#171717]">
+                        Upcoming
+                      </span>
+                      <span className="text-[10px] font-medium text-[#0040c1]">
+                        Today
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-[#f7f9ff] p-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-[#171717] text-white flex items-center justify-center shrink-0">
+                          <Calendar size={12} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-[#171717] truncate">
+                            {activePreset.label} 1-on-1
+                          </p>
+                          <p className="text-[9px] text-[#71717a] truncate">
+                            {activePreset.focusTag}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] font-semibold text-[#0040c1]">14:30</p>
+                        <p className="text-[9px] text-[#71717a]">WAT</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-[#fafafa] p-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                          <MessageSquare size={12} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-[#171717] truncate">
+                            WhatsApp Recap
+                          </p>
+                          <p className="text-[9px] text-[#71717a] truncate">
+                            Say &ldquo;{activePreset.pitfallRight}&rdquo;
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] font-semibold text-emerald-600">Saved</p>
+                        <p className="text-[9px] text-[#71717a]">Notes</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Dock */}
+                  <div className="mt-3 pt-2.5 border-t border-[#f1f5f9] flex items-center justify-around text-[#94a3b8]">
+                    <Clock size={13} className="text-[#0040c1]" />
+                    <span className="w-8 h-8 rounded-full bg-[#0040c1] text-white flex items-center justify-center shadow-[0_6px_14px_rgba(0,64,193,0.35)]">
+                      <Video size={13} />
+                    </span>
+                    <MessageSquare size={13} />
+                  </div>
+                </div>
+              </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          </div>
+
+          {/* RIGHT COLUMN: Cobalt Crosshair Accent + Editorial Subcopy + Avatar Stack Metric */}
+          <motion.div
+            style={{ y: rightColY, x: rightColX }}
+            className="lg:col-span-4 pt-2 lg:pt-6 lg:pl-8 flex flex-col justify-between gap-10 lg:gap-16 relative z-20 will-change-transform"
+          >
+            <motion.div
+              initial={{ y: 20 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.68, delay: 0.22, ease: FIZENS_EASE }}
+              className="space-y-5"
+            >
+              {/* Fizens Signature Thin Cobalt + Crosshair */}
+              <motion.div
+                aria-hidden="true"
+                initial={{ rotate: -90, scale: 0.72 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ duration: 0.8, delay: 0.26, ease: FIZENS_EASE }}
+                className="w-9 h-9 flex items-center justify-center text-[#0040c1]"
+              >
+                <Plus size={30} strokeWidth={1.15} />
+              </motion.div>
+
+              <p className="text-[15px] sm:text-base text-[#3f3f46] leading-relaxed max-w-xs">
+                Trade passive streaks for real conversation. Book vetted 1-on-1 tutors on Google Meet with no subscriptions.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ y: 22 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.68, delay: 0.36, ease: FIZENS_EASE }}
+              className="space-y-3"
+            >
+              <div className="flex items-center gap-3.5">
+                {/* Overlapping Circular Avatars */}
+                <div className="flex items-center -space-x-2.5">
+                  {learnerAvatars.map((avatar) => (
+                    <div
+                      key={avatar.src}
+                      className="relative w-10 h-10 rounded-full overflow-hidden ring-2 ring-white bg-[#eff4ff]"
+                    >
+                      <Image
+                        src={avatar.src}
+                        alt={avatar.alt}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="font-heading text-3xl sm:text-[34px] font-medium text-[#171717] tracking-[-0.03em] leading-none">
+                  <CountUpMetric target={1250} suffix="+" />
+                </div>
+              </div>
+
+              <p className="text-xs text-[#71717a] leading-relaxed max-w-[230px]">
+                Live 1-on-1 spoken hours completed by global learners across 4 language tracks.
+              </p>
+            </motion.div>
+          </motion.div>
+        </div>
+
+        {/* FIZENS SIGNATURE GIANT ELECTRIC COBALT KINETIC BANNER */}
+        <motion.div
+          style={{ scale: bannerScale, y: bannerY }}
+          className="will-change-transform relative z-10 mt-8 lg:mt-4 rounded-[32px] fizens-cobalt-grid-bg overflow-hidden pt-14 sm:pt-20 lg:pt-28 pb-9 sm:pb-11 shadow-[0_28px_70px_rgba(0,64,193,0.24)]"
+        >
+          {/* Giant Kinetic Uppercase Marquee with scroll-velocity skew & horizontal boost */}
+          <div className="overflow-hidden select-none">
+            <motion.div style={{ x: bannerTextShift, skewX: marqueeSkew }} className="will-change-transform">
+              <div className="fizens-marquee-hero flex items-center gap-12">
+                {[...heroBannerPhrases, ...heroBannerPhrases].map((phrase, idx) => (
+                  <div
+                    key={`${phrase}-${idx}`}
+                    className="flex items-center gap-12 shrink-0"
+                  >
+                    <span className="font-heading text-[54px] sm:text-[86px] lg:text-[118px] font-semibold leading-none tracking-[-0.03em] text-[#8db4ff]/45 uppercase whitespace-nowrap">
+                      {phrase}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="font-heading text-4xl sm:text-6xl text-white/25"
+                    >
+                      /
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Crisp Hairline Footer inside Cobalt Banner */}
+          <div className="mt-7 mx-6 sm:mx-10 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-blue-100/85">
+            <span>
+              Complimentary 30-minute diagnostic session · Instant Google Meet room
+            </span>
             <Link
               href="/how-it-works"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-white text-text-primary border border-border-light hover:border-accent-blue/50 hover:text-accent-blue rounded-full font-body text-sm font-semibold transition-colors duration-200 shadow-xs tactile-btn btn-tactile-secondary"
+              className="font-medium text-white hover:underline whitespace-nowrap shrink-0"
             >
-              <span>How It Works</span>
+              See how coaching works →
             </Link>
           </div>
-
-          {/* Interactive Language Selector Strip */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-mono text-text-subtle mr-1 hidden sm:inline">Try Language:</span>
-            {Object.entries(heroLangPresets).map(([key, lang]) => {
-              const isSelected = selectedLang === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setSelectedLang(key);
-                    setDialogueKey((k) => k + 1);
-                    setDialogueIndex(0);
-                  }}
-                  className={`tactile-btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 border ${
-                    isSelected
-                      ? "bg-text-primary text-white border-text-primary shadow-xs font-semibold scale-105"
-                      : "bg-white/80 backdrop-blur-xs text-text-secondary border-border-light hover:border-border-subtle hover:text-text-primary"
-                  }`}
-                >
-                  <span>{lang.flag}</span>
-                  <span>{lang.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 100% GPU Composite 3D Motion Cards Container */}
-        <div 
-          className="relative w-full h-[460px] mt-4 mb-6 perspective-[1200px] transform scale-100 max-[900px]:scale-[0.85] max-sm:scale-[0.72] max-sm:-mt-[45px] max-sm:-mb-[45px]"
-          style={{ transformStyle: "preserve-3d" }}
-        >
-          {/* Luminous Ambient Shadow (Zero-Lag GPU Glow) */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[420px] bg-sky-400/25 blur-[100px] rounded-full pointer-events-none -z-10" />
-
-          {cards.map((card, idx) => {
-            const posIndex = (idx + cycle) % 3;
-            const style = positionStyles[posIndex];
-
-            return (
-              <div
-                key={card.id}
-                style={{
-                  transform: style.transform,
-                  opacity: style.opacity,
-                  zIndex: style.zIndex,
-                  transition: "transform 1000ms cubic-bezier(0.16, 1, 0.3, 1), opacity 1000ms cubic-bezier(0.16, 1, 0.3, 1)",
-                  willChange: "transform, opacity",
-                  backfaceVisibility: "hidden"
-                }}
-                className="absolute left-1/2 top-0 -translate-x-1/2 w-[340px] h-[450px] bg-white p-6 border border-border-subtle rounded-2xl gap-4 flex flex-col justify-between select-none shadow-xl hover:shadow-2xl transition-shadow"
-              >
-                {card.content}
-              </div>
-            );
-          })}
-        </div>
-
+        </motion.div>
       </div>
     </section>
   );

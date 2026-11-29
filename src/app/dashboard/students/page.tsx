@@ -1,1068 +1,969 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { db } from "@/lib/firebase";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   collection,
-  query,
-  where,
   onSnapshot,
   doc,
   updateDoc,
-  deleteDoc,
-  getDocs,
-  writeBatch,
 } from "firebase/firestore";
-import HugeIcon from "@/components/ui/HugeIcon";
-import ConfirmationModal from "@/components/ui/ConfirmationModal";
-import Link from "next/link";
+import { db } from "@/lib/firebase";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Users,
+  Search,
+  Edit3,
+  StickyNote,
+  History,
+  CalendarPlus,
+  Trash2,
+  X,
+  Phone,
+  GraduationCap,
+} from "lucide-react";
 import { toast } from "sonner";
-import { sendAppNotification } from "@/lib/notifications";
 import PhoneInput from "@/components/ui/PhoneInput";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
+import { sendAppNotification } from "@/lib/notifications";
+import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
+import {
+  computeStudentCohortBreakdown,
+  createDemoStudents,
+  createDemoTutorBookings,
+  formatNairaCompact,
+  formatNairaFull,
+  getBookingPriceNgn,
+  DemoStudentProfile,
+  DashboardBooking,
+} from "@/lib/dashboard-analytics";
 
-interface StudentUser {
-  uid: string;
-  email: string;
-  displayName?: string;
-  fullName?: string;
-  firstName?: string;
-  lastName?: string;
+interface StudentRecord extends Omit<DemoStudentProfile, "role"> {
   role?: string;
-  targetLanguage?: string;
-  experienceLevel?: string;
-  level?: string;
-  learningGoal?: string;
-  learningGoals?: string;
-  whatsapp?: string;
-  whatsappNumber?: string;
   phoneNumber?: string;
-  tutorNotes?: string;
-  status?: "active" | "inactive" | "onboarding";
-  createdAt?: string;
-  totalBookings?: number;
-  completedBookings?: number;
-  totalSpent?: number;
 }
 
-interface StudentBooking {
-  id: string;
-  studentId: string;
-  reference: string;
-  tier: string;
-  scheduledDate?: string;
-  scheduledTime?: string;
-  formattedSchedule?: string;
-  status: "confirmed" | "paid" | "completed" | "cancelled" | "pending_payment";
-  meetLink?: string;
-  createdAt: string;
-}
-
-export default function StudentsManagementPage() {
+function StudentsPageInner() {
   const { user, userData, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const previewParam = searchParams.get("preview");
+  const isPreview = !user && previewParam === "tutor";
 
-  const [students, setStudents] = useState<StudentUser[]>([]);
-  const [bookings, setBookings] = useState<StudentBooking[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // Filters & Search
+  const [students, setStudents] = useState<StudentRecord[]>(() =>
+    isPreview ? createDemoStudents() : []
+  );
+  const [bookings, setBookings] = useState<DashboardBooking[]>(() =>
+    isPreview ? createDemoTutorBookings() : []
+  );
+  const [loading, setLoading] = useState(!isPreview);
   const [searchQuery, setSearchQuery] = useState("");
-  const [languageFilter, setLanguageFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [languageFilter, setLanguageFilter] = useState("All");
 
-  // Active Modals
-  const [selectedStudentForHistory, setSelectedStudentForHistory] = useState<StudentUser | null>(null);
-  const [selectedStudentForNotes, setSelectedStudentForNotes] = useState<StudentUser | null>(null);
-  const [notesInput, setNotesInput] = useState("");
-  const [savingNotes, setSavingNotes] = useState(false);
-
-  // Edit Student Profile State
-  const [selectedStudentForEdit, setSelectedStudentForEdit] = useState<StudentUser | null>(null);
+  // Modal 1: Edit Profile
+  const [editTarget, setEditTarget] = useState<StudentRecord | null>(null);
   const [editName, setEditName] = useState("");
-  const [editEmail, setEditEmail] = useState("");
-  const [editTargetLang, setEditTargetLang] = useState("Spanish");
-  const [editLevel, setEditLevel] = useState("Beginner");
-  const [editGoal, setEditGoal] = useState("");
+  const [editLang, setEditLang] = useState("French");
+  const [editLevel, setEditLevel] = useState("Intermediate (B1)");
   const [editPhone, setEditPhone] = useState("");
+  const [editGoal, setEditGoal] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Delete Student State
-  const [studentToDelete, setStudentToDelete] = useState<StudentUser | null>(null);
+  // Modal 2: Private Tutor Notes
+  const [notesTarget, setNotesTarget] = useState<StudentRecord | null>(null);
+  const [notesText, setNotesText] = useState("");
+  const [savingNotes, setSavingNotes] = useState(false);
+
+  // Modal 3: Booking History Inspector
+  const [historyTarget, setHistoryTarget] = useState<StudentRecord | null>(null);
+
+  // Modal 4: Manual Schedule on Behalf
+  const [scheduleTarget, setScheduleTarget] = useState<StudentRecord | null>(null);
+  const [schedDate, setSchedDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [schedTime, setSchedTime] = useState("15:00");
+  const [schedTier, setSchedTier] = useState<"trial" | "standard" | "intensive">("standard");
+  const [savingSchedule, setSavingSchedule] = useState(false);
+
+  // Modal 5: Delete Student
+  const [deleteTarget, setDeleteTarget] = useState<StudentRecord | null>(null);
   const [deletingStudent, setDeletingStudent] = useState(false);
 
-  // Manual Booking Modal
-  const [selectedStudentForBooking, setSelectedStudentForBooking] = useState<StudentUser | null>(null);
-  const [manualDate, setManualDate] = useState("");
-  const [manualTime, setManualTime] = useState("10:00");
-  const [manualTier, setManualTier] = useState<"trial" | "standard" | "intensive">("standard");
-  const [creatingBooking, setCreatingBooking] = useState(false);
-
-  // Fetch all users with role 'student' and all bookings
   useEffect(() => {
-    if (!user || userData?.role !== "tutor") return;
+    if (isPreview) return;
+    if (!authLoading && userData && userData.role !== "tutor") {
+      router.replace("/dashboard");
+    }
+  }, [authLoading, userData, router, isPreview]);
 
-    // 1. Listen to students
-    const usersQuery = query(collection(db, "users"));
-    const unsubscribeUsers = onSnapshot(
-      usersQuery,
-      (snapshot) => {
-        const fetchedUsers = snapshot.docs
-          .map((docSnap) => ({
-            uid: docSnap.id,
-            ...docSnap.data(),
-          }))
-          .filter((u: any) => u.role !== "tutor") as StudentUser[];
+  useEffect(() => {
+    if (isPreview || !db || !userData || userData.role !== "tutor") return;
 
-        setStudents(fetchedUsers);
-      },
-      (err) => {
-        console.warn("Firestore users listener warning:", err);
-      }
-    );
+    const unsubUsers = onSnapshot(collection(db, "users"), (snap) => {
+      const list = snap.docs
+        .map((d) => ({ uid: d.id, ...d.data() }) as StudentRecord)
+        .filter((u) => u.role !== "tutor");
+      setStudents(list);
+      setLoading(false);
+    });
 
-    // 2. Listen to all bookings
-    const bookingsQuery = query(collection(db, "bookings"));
-    const unsubscribeBookings = onSnapshot(
-      bookingsQuery,
-      (snapshot) => {
-        const fetchedBookings = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        })) as StudentBooking[];
-
-        setBookings(fetchedBookings);
-        setLoading(false);
-      },
-      (err) => {
-        console.warn("Firestore bookings listener warning:", err);
-        setLoading(false);
-      }
-    );
+    const unsubBookings = onSnapshot(collection(db, "bookings"), (snap) => {
+      const list = snap.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      })) as DashboardBooking[];
+      setBookings(list);
+    });
 
     return () => {
-      unsubscribeUsers();
-      unsubscribeBookings();
+      unsubUsers();
+      unsubBookings();
     };
-  }, [user, userData]);
+  }, [userData, isPreview]);
 
-  if (authLoading || loading) {
-    return (
-      <div className="min-h-[450px] flex items-center justify-center font-body text-text-secondary">
-        <div className="flex items-center gap-3">
-          <div className="w-6 h-6 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
-          <span>Loading student directory...</span>
-        </div>
-      </div>
-    );
-  }
-
-  // Cross-reference students with bookings stats
-  const enrichedStudents = students.map((student) => {
-    const studentBookings = bookings.filter((b) => b.studentId === student.uid);
-    const completed = studentBookings.filter((b) => b.status === "completed").length;
-    const totalSpent = studentBookings.reduce((sum, b) => {
-      if (b.status === "paid" || b.status === "completed") {
-        return sum + (b.tier === "standard" ? 15000 : b.tier === "intensive" ? 25000 : 0);
+  const studentStatsMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { total: number; completed: number; spend: number; items: DashboardBooking[] }
+    >();
+    for (const b of bookings) {
+      const entry = map.get(b.studentId) || {
+        total: 0,
+        completed: 0,
+        spend: 0,
+        items: [],
+      };
+      entry.total += 1;
+      if (b.status === "completed") entry.completed += 1;
+      if (b.status === "completed" || b.status === "paid") {
+        entry.spend += getBookingPriceNgn(b.tier);
       }
-      return sum;
-    }, 0);
-
-    return {
-      ...student,
-      totalBookings: studentBookings.length,
-      completedBookings: completed,
-      totalSpent,
-    };
-  });
-
-  // KPI Metrics Calculations
-  const totalStudentsCount = enrichedStudents.length;
-  const activeLearnersCount = enrichedStudents.filter((s) => (s.totalBookings || 0) > 0).length;
-  const totalCompletedLessons = bookings.filter((b) => b.status === "completed").length;
-  const totalPlatformRevenue = bookings.reduce((sum, b) => {
-    if (b.status === "paid" || b.status === "completed") {
-      return sum + (b.tier === "standard" ? 15000 : b.tier === "intensive" ? 25000 : 0);
+      entry.items.push(b);
+      map.set(b.studentId, entry);
     }
-    return sum;
-  }, 0);
+    return map;
+  }, [bookings]);
 
-  // Filtered List
-  const filteredStudents = enrichedStudents.filter((s) => {
-    const name = (s.displayName || s.fullName || s.firstName || "").toLowerCase();
-    const email = (s.email || "").toLowerCase();
-    const queryMatch = name.includes(searchQuery.toLowerCase()) || email.includes(searchQuery.toLowerCase());
+  const cohortBreakdown = useMemo(
+    () => computeStudentCohortBreakdown(students),
+    [students]
+  );
 
-    const langMatch =
-      languageFilter === "all" || (s.targetLanguage || "").toLowerCase() === languageFilter.toLowerCase();
+  const summaryKpis = useMemo(() => {
+    const totalStudents = students.length;
+    const totalCompleted = bookings.filter((b) => b.status === "completed").length;
+    const totalRevenue = bookings
+      .filter((b) => b.status === "completed" || b.status === "paid")
+      .reduce((sum, b) => sum + getBookingPriceNgn(b.tier), 0);
+    const activeTracks = cohortBreakdown.length;
+    return { totalStudents, totalCompleted, totalRevenue, activeTracks };
+  }, [students, bookings, cohortBreakdown]);
 
-    const statMatch =
-      statusFilter === "all" ||
-      (statusFilter === "active" && (s.totalBookings || 0) > 0) ||
-      (statusFilter === "new" && (s.totalBookings || 0) === 0);
+  const filteredStudents = useMemo(() => {
+    return students.filter((s) => {
+      if (
+        languageFilter !== "All" &&
+        (s.targetLanguage || "General") !== languageFilter
+      ) {
+        return false;
+      }
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        (s.displayName || s.fullName || "").toLowerCase().includes(q) ||
+        (s.email || "").toLowerCase().includes(q) ||
+        (s.targetLanguage || "").toLowerCase().includes(q) ||
+        (s.level || s.experienceLevel || "").toLowerCase().includes(q)
+      );
+    });
+  }, [students, languageFilter, searchQuery]);
 
-    return queryMatch && langMatch && statMatch;
-  });
-
-  // Open Edit Modal
-  const openEditModal = (student: StudentUser) => {
-    setSelectedStudentForEdit(student);
-    setEditName(student.displayName || student.fullName || student.firstName || "");
-    setEditEmail(student.email || "");
-    setEditTargetLang(student.targetLanguage || "Spanish");
-    setEditLevel(student.experienceLevel || student.level || "Beginner (A1)");
-    setEditGoal(student.learningGoal || student.learningGoals || "");
-    setEditPhone(student.whatsapp || student.whatsappNumber || student.phoneNumber || "");
+  const openEditModal = (s: StudentRecord) => {
+    setEditTarget(s);
+    setEditName(s.displayName || s.fullName || "");
+    setEditLang(s.targetLanguage || "French");
+    setEditLevel(s.experienceLevel || s.level || "Intermediate (B1)");
+    setEditPhone(s.whatsapp || s.phoneNumber || "");
+    setEditGoal(s.learningGoal || "");
   };
 
-  // Handle Save Edit Student
-  const handleSaveEditStudent = async (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedStudentForEdit) return;
+    if (!editTarget) return;
+
+    if (isPreview) {
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.uid === editTarget.uid
+            ? {
+                ...s,
+                displayName: editName,
+                fullName: editName,
+                targetLanguage: editLang,
+                experienceLevel: editLevel,
+                whatsapp: editPhone,
+                learningGoal: editGoal,
+              }
+            : s
+        )
+      );
+      setEditTarget(null);
+      toast.success(`Updated ${editName}'s profile`);
+      return;
+    }
 
     setSavingEdit(true);
     try {
-      const studentRef = doc(db, "users", selectedStudentForEdit.uid);
-      await updateDoc(studentRef, {
+      await updateDoc(doc(db, "users", editTarget.uid), {
         displayName: editName,
         fullName: editName,
-        email: editEmail,
-        targetLanguage: editTargetLang,
+        targetLanguage: editLang,
         experienceLevel: editLevel,
-        level: editLevel,
-        learningGoal: editGoal,
-        learningGoals: editGoal,
         whatsapp: editPhone,
-        whatsappNumber: editPhone,
         phoneNumber: editPhone,
-        updatedAt: new Date().toISOString(),
+        learningGoal: editGoal,
       });
-
-      // Send notification to student about their profile update
       await sendAppNotification({
-        userId: selectedStudentForEdit.uid,
-        title: "Profile Updated",
-        message: "Your learning profile details have been updated by your instructor.",
+        userId: editTarget.uid,
+        title: "Profile Updated by Tutor",
+        message: "Your language track details were updated by your Cubicle coach.",
         type: "system",
-        link: "/dashboard",
+        link: "/dashboard/settings",
       });
-
-      toast.success("Student profile updated successfully!");
-      setSelectedStudentForEdit(null);
-    } catch (err: unknown) {
-      console.error("Failed to update student profile:", err);
-      const msg = err instanceof Error ? err.message : "Failed to update profile";
-      toast.error(msg);
+      toast.success("Student profile updated!");
+      setEditTarget(null);
+    } catch {
+      toast.error("Failed to save profile changes.");
     } finally {
       setSavingEdit(false);
     }
   };
 
-  // Handle Confirm Delete Student
-  const handleConfirmDeleteStudent = async () => {
-    if (!studentToDelete) return;
+  const handleSaveNotes = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notesTarget) return;
+
+    if (isPreview) {
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.uid === notesTarget.uid ? { ...s, tutorNotes: notesText } : s
+        )
+      );
+      setNotesTarget(null);
+      toast.success(`Saved coaching notes for ${notesTarget.displayName}`);
+      return;
+    }
+
+    setSavingNotes(true);
+    try {
+      await updateDoc(doc(db, "users", notesTarget.uid), {
+        tutorNotes: notesText,
+      });
+      toast.success("Private tutor notes saved!");
+      setNotesTarget(null);
+    } catch {
+      toast.error("Failed to update notes.");
+    } finally {
+      setSavingNotes(false);
+    }
+  };
+
+  const handleScheduleForStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scheduleTarget || !schedDate || !schedTime) return;
+
+    const formatted = `${schedDate} · ${schedTime} WAT`;
+
+    if (isPreview) {
+      const created: DashboardBooking = {
+        id: `tut-bk-${Date.now()}`,
+        studentId: scheduleTarget.uid,
+        studentName: scheduleTarget.displayName,
+        reference: `CUB-${Math.floor(8700 + Math.random() * 200)}`,
+        tier: schedTier,
+        status: "confirmed",
+        formattedSchedule: formatted,
+        createdAt: new Date().toISOString(),
+      };
+      setBookings((prev) => [created, ...prev]);
+      setScheduleTarget(null);
+      toast.success(`Scheduled ${scheduleTarget.displayName} for ${formatted}`);
+      return;
+    }
+
+    setSavingSchedule(true);
+    try {
+      const res = await fetch("/api/bookings/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: scheduleTarget.uid,
+          studentName: scheduleTarget.displayName || scheduleTarget.fullName,
+          studentEmail: scheduleTarget.email,
+          tier: schedTier,
+          scheduledDate: schedDate,
+          scheduledTime: schedTime,
+          formattedSchedule: formatted,
+          timeZone: "Africa/Lagos",
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || "Failed to book session");
+      }
+      await sendAppNotification({
+        userId: scheduleTarget.uid,
+        title: "New Session Scheduled by Tutor",
+        message: `Your coach scheduled a ${schedTier} session for ${formatted}.`,
+        type: "booking",
+        link: "/dashboard/schedule",
+      });
+      toast.success(`Session scheduled for ${scheduleTarget.displayName}`);
+      setScheduleTarget(null);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not create session");
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+
+    if (isPreview) {
+      setStudents((prev) => prev.filter((s) => s.uid !== target.uid));
+      setDeleteTarget(null);
+      toast.success(`Removed ${target.displayName} from directory`);
+      return;
+    }
 
     setDeletingStudent(true);
     try {
       const res = await fetch("/api/tutor/students/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId: studentToDelete.uid }),
+        body: JSON.stringify({ studentId: target.uid }),
       });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to delete student");
-
-      toast.success(`Student ${studentToDelete.displayName || "account"} deleted. Financial audit logs preserved.`);
-      setStudentToDelete(null);
-    } catch (err: unknown) {
-      console.error("Failed to delete student:", err);
-      const msg = err instanceof Error ? err.message : "Failed to delete student record.";
-      toast.error(msg);
+      if (!res.ok) throw new Error();
+      toast.success("Student account removed.");
+      setDeleteTarget(null);
+    } catch {
+      toast.error("Failed to remove student.");
     } finally {
       setDeletingStudent(false);
     }
   };
 
-  // Handle Save Tutor Notes
-  const handleSaveNotes = async () => {
-    if (!selectedStudentForNotes) return;
-    setSavingNotes(true);
-    try {
-      const studentRef = doc(db, "users", selectedStudentForNotes.uid);
-      await updateDoc(studentRef, {
-        tutorNotes: notesInput,
-      });
-      toast.success("Learning notes saved successfully!");
-      setSelectedStudentForNotes(null);
-    } catch (err) {
-      console.error("Failed to save notes:", err);
-      toast.error("Failed to save learning notes.");
-    } finally {
-      setSavingNotes(false);
-    }
-  };
-
-  // Handle Manual Booking Creation
-  const handleCreateManualBooking = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudentForBooking || !manualDate || !manualTime) return;
-
-    setCreatingBooking(true);
-    try {
-      const array = new Uint8Array(3);
-      window.crypto.getRandomValues(array);
-      const hex = Array.from(array).map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-      const ref = `CUB-${hex}`;
-
-      // Call API to provision genuine Cal.com Google Meet room
-      const res = await fetch("/api/bookings/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          studentId: selectedStudentForBooking.uid,
-          studentName: selectedStudentForBooking.displayName || selectedStudentForBooking.fullName || "Student",
-          studentEmail: selectedStudentForBooking.email,
-          tier: manualTier,
-          scheduledDate: manualDate,
-          scheduledTime: manualTime,
-          formattedSchedule: `${manualDate} at ${manualTime}`,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || "Failed to create booking");
-      }
-
-      // Notify the student of their newly scheduled session
-      await sendAppNotification({
-        userId: selectedStudentForBooking.uid,
-        title: "New Lesson Scheduled",
-        message: `Your instructor scheduled a ${manualTier} session for ${manualDate} at ${manualTime}. Ref: ${ref}`,
-        type: "booking",
-        link: "/dashboard/schedule",
-      });
-
-      toast.success(`Lesson scheduled successfully for ${selectedStudentForBooking.displayName || "Student"}!`);
-      setSelectedStudentForBooking(null);
-    } catch (err: unknown) {
-      console.error("Failed to create manual booking:", err);
-      const msg = err instanceof Error ? err.message : "Failed to create booking";
-      toast.error(msg);
-    } finally {
-      setCreatingBooking(false);
-    }
-  };
-
-  const studentBookingsList = selectedStudentForHistory
-    ? bookings.filter((b) => b.studentId === selectedStudentForHistory.uid)
-    : [];
-
   return (
-    <div className="space-y-8 font-body">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl sm:text-4xl font-bold text-text-primary tracking-tight">
-            Student & User Management
-          </h1>
-          <p className="font-body text-xs sm:text-sm text-text-secondary mt-1">
-            Track student learning goals, edit profiles, monitor lesson progress, write notes, and schedule sessions.
-          </p>
-        </div>
-
-        <Link
-          href="/dashboard/chat"
-          className="tactile-btn btn-tactile-dark px-5 py-2.5 rounded-full font-body text-xs font-semibold flex items-center gap-2 self-start sm:self-auto shadow-xs"
-        >
-          <HugeIcon name="comment" size={16} />
-          <span>Open Messages</span>
-        </Link>
+    <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
+      <div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
+          Students
+        </p>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+          Student Directory
+        </h1>
       </div>
 
-      {/* KPI Metrics Summary Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-6 rounded-[24px] border border-border-light shadow-xs">
-          <div className="w-10 h-10 rounded-xl bg-accent-blue/10 text-accent-blue flex items-center justify-center mb-3">
-            <HugeIcon name="users" size={20} />
+      {/* 4-Metric Hairline KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Active Students", value: summaryKpis.totalStudents, sub: "Enrolled roster" },
+          { label: "Completed Lessons", value: summaryKpis.totalCompleted, sub: "Across cohort" },
+          {
+            label: "Recognized Tuition",
+            value: formatNairaCompact(summaryKpis.totalRevenue),
+            sub: "Paid + completed",
+          },
+          { label: "Language Tracks", value: summaryKpis.activeTracks, sub: "Active curricula" },
+        ].map((kpi) => (
+          <div
+            key={kpi.label}
+            className="bg-white border border-[#dce6f8] rounded-2xl p-5"
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#6d7f9c]">
+              {kpi.label}
+            </p>
+            <p className="font-heading text-3xl font-bold text-[#060f26] mt-2 tabular-nums">
+              {kpi.value}
+            </p>
+            <p className="text-[11px] text-[#7c8fa8] mt-1">{kpi.sub}</p>
           </div>
-          <p className="font-heading text-2xl font-bold text-text-primary">{totalStudentsCount}</p>
-          <p className="font-body text-xs text-text-secondary mt-0.5">Total Enrolled Students</p>
-        </div>
-
-        <div className="bg-white p-6 rounded-[24px] border border-border-light shadow-xs">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3 border border-emerald-200">
-            <HugeIcon name="sparkles" size={20} />
-          </div>
-          <p className="font-heading text-2xl font-bold text-text-primary">{activeLearnersCount}</p>
-          <p className="font-body text-xs text-text-secondary mt-0.5">Active Learners</p>
-        </div>
-
-        <div className="bg-white p-6 rounded-[24px] border border-border-light shadow-xs">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3 border border-amber-200">
-            <HugeIcon name="clock" size={20} />
-          </div>
-          <p className="font-heading text-2xl font-bold text-text-primary">{totalCompletedLessons}</p>
-          <p className="font-body text-xs text-text-secondary mt-0.5">Lessons Completed</p>
-        </div>
-
-        <div className="bg-white p-6 rounded-[24px] border border-border-light shadow-xs">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-3 border border-purple-200">
-            <HugeIcon name="tag" size={20} />
-          </div>
-          <p className="font-heading text-2xl font-bold text-text-primary">₦{totalPlatformRevenue.toLocaleString()}</p>
-          <p className="font-body text-xs text-text-secondary mt-0.5">Student Lifetime Spend</p>
-        </div>
+        ))}
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="bg-white p-5 rounded-[24px] border border-border-light shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Search */}
-        <div className="relative w-full md:w-80">
+      {/* Interactive Cohort Language Distribution Bar */}
+      <CubicleSpatialSurface
+        tone="midnight"
+        className="rounded-[24px] bg-[#060f26] border border-[#193064] p-5 sm:p-6 text-white"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
+              Languages Taught
+            </p>
+            <h2 className="font-heading text-lg font-bold text-white mt-0.5">
+              Click a language segment to filter students
+            </h2>
+          </div>
+          {languageFilter !== "All" && (
+            <button
+              type="button"
+              onClick={() => setLanguageFilter("All")}
+              className="text-xs font-mono text-[#7ab2ff] hover:text-white cursor-pointer self-start sm:self-auto"
+            >
+              Reset filter ({languageFilter}) ×
+            </button>
+          )}
+        </div>
+
+        {/* Stacked Interactive Bar */}
+        <div className="h-4 w-full rounded-full bg-white/10 overflow-hidden flex gap-1 p-0.5">
+          {cohortBreakdown.map((seg) => {
+            const active = languageFilter === seg.language;
+            return (
+              <button
+                key={seg.language}
+                type="button"
+                onClick={() =>
+                  setLanguageFilter((prev) =>
+                    prev === seg.language ? "All" : seg.language
+                  )
+                }
+                aria-label={`Filter by ${seg.language} (${seg.count} students)`}
+                style={{
+                  width: `${Math.max(8, seg.percent)}%`,
+                  backgroundColor: seg.color,
+                }}
+                className={`h-full rounded-full transition-all cursor-pointer ${
+                  languageFilter !== "All" && !active ? "opacity-35" : "opacity-100"
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4">
+          {cohortBreakdown.map((seg) => (
+            <button
+              key={seg.language}
+              type="button"
+              onClick={() =>
+                setLanguageFilter((prev) =>
+                  prev === seg.language ? "All" : seg.language
+                )
+              }
+              className={`inline-flex items-center gap-2 text-xs font-mono transition-opacity cursor-pointer ${
+                languageFilter !== "All" && languageFilter !== seg.language
+                  ? "opacity-45"
+                  : "opacity-100"
+              }`}
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-xs"
+                style={{ backgroundColor: seg.color }}
+              />
+              <span className="text-white font-semibold">{seg.language}</span>
+              <span className="text-[#9cb6e2] tabular-nums">
+                {seg.count} ({seg.percent}%)
+              </span>
+            </button>
+          ))}
+        </div>
+      </CubicleSpatialSurface>
+
+      {/* Search Bar */}
+      <div className="bg-white border border-[#dce6f8] rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#7c8fa8] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name or email..."
-            className="w-full pl-4 pr-4 py-2.5 rounded-full border border-border-light bg-surface-near-white text-xs font-body text-text-primary placeholder:text-text-subtle focus:border-accent-blue transition-colors"
+            placeholder="Search student name, email, language, or CEFR level..."
+            aria-label="Search students"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f6f9ff] border border-[#dce6f8] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
           />
         </div>
-
-        {/* Filters */}
-        <div className="flex items-center gap-3 w-full md:w-auto flex-wrap">
-          <select
-            value={languageFilter}
-            onChange={(e) => setLanguageFilter(e.target.value)}
-            className="px-3.5 py-2 rounded-full border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-          >
-            <option value="all">All Languages</option>
-            <option value="spanish">Spanish</option>
-            <option value="french">French</option>
-            <option value="english">Business English</option>
-            <option value="german">German</option>
-            <option value="mandarin">Mandarin</option>
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2 rounded-full border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-          >
-            <option value="all">All Activity</option>
-            <option value="active">Active Learners</option>
-            <option value="new">New Registrations</option>
-          </select>
-        </div>
+        <span className="font-mono text-xs text-[#6d7f9c] tabular-nums px-1">
+          {filteredStudents.length} of {students.length} shown
+        </span>
       </div>
 
-      {/* Student Directory Table / Grid */}
-      <div className="tactile-card rounded-[28px] overflow-hidden">
-        {filteredStudents.length === 0 ? (
-          <div className="text-center py-16 px-4">
-            <div className="w-14 h-14 rounded-2xl bg-surface-muted flex items-center justify-center mx-auto mb-3 text-text-subtle">
-              <HugeIcon name="users" size={28} />
-            </div>
-            <h3 className="font-heading text-lg font-bold text-text-primary mb-1">No students found</h3>
-            <p className="font-body text-xs text-text-secondary max-w-sm mx-auto">
-              No registered students match your current search and filter criteria.
+      {/* Directory Table */}
+      <div className="bg-white border border-[#dce6f8] rounded-[24px] overflow-hidden">
+        {loading ? (
+          <div className="p-8 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-14 rounded-xl bg-[#f6f9ff] animate-pulse" />
+            ))}
+          </div>
+        ) : filteredStudents.length === 0 ? (
+          <div className="p-12 text-center">
+            <Users className="w-8 h-8 text-[#0040c1] mx-auto mb-3" />
+            <p className="font-heading text-base font-bold text-[#060f26]">
+              No students match your criteria
             </p>
           </div>
         ) : (
-          <>
-            {/* Desktop Table View */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full min-w-[700px] text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-border-light bg-surface-near-white/60 text-[11px] font-heading font-bold uppercase tracking-wider text-text-secondary whitespace-nowrap">
-                    <th className="py-4 px-6">Student</th>
-                    <th className="py-4 px-4">Language Track</th>
-                    <th className="py-4 px-4">Level & Goal</th>
-                    <th className="py-4 px-4">Sessions</th>
-                    <th className="py-4 px-4">Total Paid</th>
-                    <th className="py-4 px-6 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-light text-xs font-body">
-                  {filteredStudents.map((student) => {
-                    const studentName =
-                      student.displayName || student.fullName || student.firstName || "Student Learner";
-                    const initial = studentName.charAt(0).toUpperCase();
-                    const targetLang = student.targetLanguage || "General";
-                    const level = student.experienceLevel || "Beginner";
-                    const totalSpent = student.totalSpent || 0;
-
-                    return (
-                      <tr key={student.uid} className="hover:bg-surface-near-white/50 transition-colors">
-                        {/* Name & Email */}
-                        <td className="py-4 px-6">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-accent-blue/10 text-accent-blue border border-accent-blue/20 flex items-center justify-center font-heading font-bold text-xs shrink-0">
-                              {initial}
-                            </div>
-                            <div>
-                              <p className="font-heading font-bold text-xs text-text-primary">{studentName}</p>
-                              <p className="font-body text-[11px] text-text-secondary">{student.email}</p>
-                            </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#e5edf9] bg-[#f8fbff] font-mono text-[10px] uppercase tracking-[0.16em] text-[#6d7f9c]">
+                  <th className="py-3.5 px-5">Student</th>
+                  <th className="py-3.5 px-4">Track &amp; CEFR</th>
+                  <th className="py-3.5 px-4">Sessions</th>
+                  <th className="py-3.5 px-4">Spend</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#eef3fb] text-xs">
+                {filteredStudents.map((s) => {
+                  const st = studentStatsMap.get(s.uid) || {
+                    total: 0,
+                    completed: 0,
+                    spend: 0,
+                    items: [],
+                  };
+                  return (
+                    <tr key={s.uid} className="hover:bg-[#f9fbff] transition-colors">
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#060f26] text-white font-heading text-xs font-bold flex items-center justify-center shrink-0">
+                            {(s.displayName || s.email || "S").charAt(0).toUpperCase()}
                           </div>
-                        </td>
-
-                        {/* Language Track */}
-                        <td className="py-4 px-4">
-                          <span className="font-heading font-bold text-xs text-accent-blue capitalize">
-                            {targetLang}
-                          </span>
-                        </td>
-
-                        {/* Level & Goal */}
-                        <td className="py-4 px-4">
-                          <p className="font-semibold text-text-primary capitalize">{level}</p>
-                          <p className="text-[11px] text-text-secondary truncate max-w-[160px]">
-                            {student.learningGoal || "Conversational fluency"}
-                          </p>
-                        </td>
-
-                        {/* Sessions count */}
-                        <td className="py-4 px-4">
-                          <span className="font-semibold text-text-primary">
-                            {student.completedBookings || 0} / {student.totalBookings || 0}
-                          </span>
-                          <p className="text-[10px] text-text-secondary">Completed / Booked</p>
-                        </td>
-
-                        {/* Total Paid */}
-                        <td className="py-4 px-4 font-heading font-bold text-text-primary">
-                          ₦{totalSpent.toLocaleString()}
-                        </td>
-
-                        {/* Actions */}
-                        <td className="py-4 px-6 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {/* In-App Chat */}
-                            <Link
-                              href="/dashboard/chat"
-                              className="p-2 rounded-full hover:bg-surface-muted text-text-secondary hover:text-accent-blue transition-colors"
-                              title="Chat with Student"
-                            >
-                              <HugeIcon name="comment" size={16} />
-                            </Link>
-
-                            {/* Edit Student Profile */}
-                            <button
-                              onClick={() => openEditModal(student)}
-                              className="p-2 rounded-full hover:bg-surface-muted text-text-secondary hover:text-accent-blue transition-colors"
-                              title="Edit Student Profile"
-                            >
-                              <HugeIcon name="edit" size={16} />
-                            </button>
-
-                            {/* Private Notes */}
-                            <button
-                              onClick={() => {
-                                setSelectedStudentForNotes(student);
-                                setNotesInput(student.tutorNotes || "");
-                              }}
-                              className="p-2 rounded-full hover:bg-surface-muted text-text-secondary hover:text-text-primary transition-colors"
-                              title="Tutor Learning Notes"
-                            >
-                              <HugeIcon name="brain" size={16} />
-                            </button>
-
-                            {/* View Booking History */}
-                            <button
-                              onClick={() => setSelectedStudentForHistory(student)}
-                              className="p-2 rounded-full hover:bg-surface-muted text-text-secondary hover:text-text-primary transition-colors"
-                              title="Session History"
-                            >
-                              <HugeIcon name="calendar" size={16} />
-                            </button>
-
-                            {/* Schedule Lesson on behalf */}
-                            <button
-                              onClick={() => {
-                                setSelectedStudentForBooking(student);
-                                setManualDate(new Date().toISOString().split("T")[0]);
-                              }}
-                              className="px-2.5 py-1 bg-surface-muted hover:bg-text-primary hover:text-white rounded-full text-[11px] font-semibold text-text-primary transition-colors"
-                              title="Schedule on behalf"
-                            >
-                              + Schedule
-                            </button>
-
-                            {/* Delete Student */}
-                            <button
-                              onClick={() => setStudentToDelete(student)}
-                              className="p-2 rounded-full hover:bg-red-50 text-text-secondary hover:text-red-600 transition-colors"
-                              title="Delete Student Record"
-                            >
-                              <HugeIcon name="trash" size={16} />
-                            </button>
+                          <div className="min-w-0">
+                            <p className="font-heading text-sm font-bold text-[#060f26] truncate">
+                              {s.displayName || s.fullName}
+                            </p>
+                            <p className="font-mono text-[11px] text-[#6d7f9c] truncate">
+                              {s.email}
+                            </p>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Touch-Optimized Card View */}
-            <div className="md:hidden divide-y divide-border-light">
-              {filteredStudents.map((student) => {
-                const studentName =
-                  student.displayName || student.fullName || student.firstName || "Student Learner";
-                const initial = studentName.charAt(0).toUpperCase();
-                const targetLang = student.targetLanguage || "General";
-                const level = student.experienceLevel || "Beginner";
-                const totalSpent = student.totalSpent || 0;
-                const studentPhone = (student.whatsapp || student.whatsappNumber || student.phoneNumber || "").replace(/[^0-9]/g, "");
-
-                return (
-                  <div key={student.uid} className="p-5 space-y-4 bg-white hover:bg-surface-near-white/40 transition-colors">
-                    {/* Top Row: Avatar, Name & Language Badge */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-accent-blue/10 text-accent-blue border border-accent-blue/20 flex items-center justify-center font-heading font-bold text-sm shrink-0">
-                          {initial}
                         </div>
-                        <div className="min-w-0">
-                          <p className="font-heading font-bold text-sm text-text-primary leading-tight truncate">{studentName}</p>
-                          <p className="font-body text-xs text-text-secondary truncate">{student.email}</p>
-                        </div>
-                      </div>
-                      <span className="font-heading font-bold text-xs text-accent-blue bg-accent-blue/10 px-2.5 py-1 rounded-full border border-accent-blue/20 shrink-0">
-                        {targetLang}
-                      </span>
-                    </div>
-
-                    {/* Middle Info: Level & Goal, Sessions, Spend */}
-                    <div className="grid grid-cols-2 gap-2 p-3 bg-surface-near-white rounded-xl border border-border-light text-xs font-body">
-                      <div>
-                        <span className="text-[10px] text-text-subtle uppercase font-mono block">Level & Goal</span>
-                        <span className="font-semibold text-text-primary capitalize">{level}</span>
-                        <p className="text-[11px] text-text-secondary truncate">{student.learningGoal || "Conversational fluency"}</p>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-text-subtle uppercase font-mono block">Sessions & Spend</span>
-                        <span className="font-semibold text-text-primary">{student.completedBookings || 0} / {student.totalBookings || 0} done</span>
-                        <p className="text-[11px] font-bold text-emerald-600">₦{totalSpent.toLocaleString()}</p>
-                      </div>
-                    </div>
-
-                    {/* Bottom Row: Quick Action Touch Buttons */}
-                    <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-                      <div className="flex items-center gap-1.5">
-                        {/* Chat */}
-                        <Link
-                          href="/dashboard/chat"
-                          className="p-2 rounded-xl bg-surface-muted hover:bg-accent-blue/10 text-text-secondary hover:text-accent-blue transition-colors"
-                          title="Chat with Student"
-                        >
-                          <HugeIcon name="comment" size={16} />
-                        </Link>
-
-                        {/* WhatsApp if available */}
-                        {studentPhone && (
-                          <a
-                            href={`https://wa.me/${studentPhone}?text=${encodeURIComponent(`Hi ${studentName}, this is your Cubicle instructor.`)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"
-                            title="WhatsApp"
+                      </td>
+                      <td className="py-4 px-4">
+                        <p className="font-semibold text-[#060f26]">
+                          {s.targetLanguage || "General"}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#0040c1]">
+                          {s.experienceLevel || s.level || "B1"}
+                        </p>
+                      </td>
+                      <td className="py-4 px-4 font-mono tabular-nums text-[#060f26]">
+                        <span className="font-bold">{st.completed}</span>
+                        <span className="text-[#7c8fa8]"> / {st.total}</span>
+                      </td>
+                      <td className="py-4 px-4 font-mono font-semibold text-[#060f26] tabular-nums">
+                        {formatNairaFull(st.spend)}
+                      </td>
+                      <td className="py-4 px-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNotesTarget(s);
+                              setNotesText(s.tutorNotes || "");
+                            }}
+                            aria-label={`Private notes for ${s.displayName}`}
+                            className="p-2 rounded-lg border border-[#dce6f8] hover:border-[#0040c1] text-[#556987] hover:text-[#0040c1] transition-colors cursor-pointer"
                           >
-                            <HugeIcon name="comment" size={16} />
-                          </a>
-                        )}
-
-                        {/* Notes */}
-                        <button
-                          onClick={() => {
-                            setSelectedStudentForNotes(student);
-                            setNotesInput(student.tutorNotes || "");
-                          }}
-                          className="p-2 rounded-xl bg-surface-muted hover:bg-surface-near-white text-text-secondary hover:text-text-primary transition-colors"
-                          title="Tutor Learning Notes"
-                        >
-                          <HugeIcon name="brain" size={16} />
-                        </button>
-
-                        {/* Edit */}
-                        <button
-                          onClick={() => openEditModal(student)}
-                          className="p-2 rounded-xl bg-surface-muted hover:bg-surface-near-white text-text-secondary hover:text-text-primary transition-colors"
-                          title="Edit Profile"
-                        >
-                          <HugeIcon name="edit" size={16} />
-                        </button>
-
-                        {/* History */}
-                        <button
-                          onClick={() => setSelectedStudentForHistory(student)}
-                          className="p-2 rounded-xl bg-surface-muted hover:bg-surface-near-white text-text-secondary hover:text-text-primary transition-colors"
-                          title="Session History"
-                        >
-                          <HugeIcon name="calendar" size={16} />
-                        </button>
-                      </div>
-
-                      {/* Schedule Button */}
-                      <button
-                        onClick={() => {
-                          setSelectedStudentForBooking(student);
-                          setManualDate(new Date().toISOString().split("T")[0]);
-                        }}
-                        className="tactile-btn btn-tactile-dark px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 shrink-0"
-                      >
-                        <HugeIcon name="sparkles" size={12} className="text-accent-blue" />
-                        <span>Schedule</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+                            <StickyNote className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(s)}
+                            aria-label={`Edit profile for ${s.displayName}`}
+                            className="p-2 rounded-lg border border-[#dce6f8] hover:border-[#0040c1] text-[#556987] hover:text-[#0040c1] transition-colors cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setHistoryTarget(s)}
+                            aria-label={`View booking history for ${s.displayName}`}
+                            className="p-2 rounded-lg border border-[#dce6f8] hover:border-[#0040c1] text-[#556987] hover:text-[#0040c1] transition-colors cursor-pointer"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setScheduleTarget(s)}
+                            aria-label={`Schedule lesson for ${s.displayName}`}
+                            className="p-2 rounded-lg bg-[#eef4ff] hover:bg-[#0040c1] text-[#0040c1] hover:text-white transition-colors cursor-pointer"
+                          >
+                            <CalendarPlus className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(s)}
+                            aria-label={`Delete ${s.displayName}`}
+                            className="p-2 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      {/* Modal 1: Edit Student Profile Modal */}
-      {selectedStudentForEdit && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveEditStudent}
-            className="tactile-card rounded-[28px] max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-border-light pb-4">
-              <div>
-                <h3 className="font-heading text-lg font-bold text-text-primary">
-                  Edit Student Profile
-                </h3>
-                <p className="font-body text-xs text-text-secondary">
-                  Update learning objectives, contact information, and language track.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedStudentForEdit(null)}
-                className="tactile-btn p-2 rounded-full hover:bg-surface-muted text-text-subtle hover:text-text-primary transition-colors"
-              >
-                <HugeIcon name="cancel" size={18} />
-              </button>
-            </div>
-
-            <div className="space-y-3.5 text-xs font-body">
-              <div>
-                <label className="block font-semibold text-text-primary mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-light bg-surface-near-white text-xs text-text-primary focus:border-accent-blue"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-text-primary mb-1">Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-light bg-surface-near-white text-xs text-text-primary focus:border-accent-blue"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+      {/* Modal 1: Edit Student Profile */}
+      <AnimatePresence>
+        {editTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060f26]/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="w-full max-w-lg bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between">
                 <div>
-                  <label className="block font-semibold text-text-primary mb-1">Target Language</label>
-                  <select
-                    value={editTargetLang}
-                    onChange={(e) => setEditTargetLang(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-                  >
-                    <option value="Spanish">Spanish</option>
-                    <option value="French">French</option>
-                    <option value="English">Business English</option>
-                    <option value="German">German</option>
-                    <option value="Mandarin">Mandarin</option>
-                  </select>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
+                    Student Profile
+                  </p>
+                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
+                    Edit {editTarget.displayName}
+                  </h3>
                 </div>
-
-                <div>
-                  <label className="block font-semibold text-text-primary mb-1">Proficiency Level</label>
-                  <select
-                    value={editLevel}
-                    onChange={(e) => setEditLevel(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-                  >
-                    <option value="Beginner">Beginner (A1)</option>
-                    <option value="Elementary">Elementary (A2)</option>
-                    <option value="Intermediate">Intermediate (B1)</option>
-                    <option value="Upper Intermediate">Upper Intermediate (B2)</option>
-                    <option value="Advanced">Advanced (C1-C2)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-text-primary mb-1">WhatsApp / Phone Number</label>
-                <PhoneInput
-                  id="edit-student-phone"
-                  value={editPhone}
-                  onChange={setEditPhone}
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-text-primary mb-1">Primary Learning Goal</label>
-                <input
-                  type="text"
-                  value={editGoal}
-                  onChange={(e) => setEditGoal(e.target.value)}
-                  placeholder="e.g. Pass DELE B2 Exam or Career relocation"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-light bg-surface-near-white text-xs text-text-primary focus:border-accent-blue"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-border-light">
-              <button
-                type="button"
-                onClick={() => setSelectedStudentForEdit(null)}
-                className="tactile-btn btn-tactile-secondary px-4 py-2 rounded-full text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingEdit}
-                className="tactile-btn btn-tactile-primary px-5 py-2 rounded-full text-xs font-semibold disabled:opacity-50"
-              >
-                {savingEdit ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Modal 2: Tutor Private Notes Editor */}
-      {selectedStudentForNotes && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="tactile-card rounded-[28px] max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-border-light pb-4">
-              <div>
-                <h3 className="font-heading text-lg font-bold text-text-primary">
-                  Learning Notes for {selectedStudentForNotes.displayName || "Student"}
-                </h3>
-                <p className="font-body text-xs text-text-secondary">
-                  Private pedagogical notes, weaknesses, homework assignments, and CEFR progress.
-                </p>
-              </div>
-              <button
-                onClick={() => setSelectedStudentForNotes(null)}
-                className="p-2 rounded-full hover:bg-surface-muted text-text-subtle hover:text-text-primary"
-              >
-                <HugeIcon name="cancel" size={18} />
-              </button>
-            </div>
-
-            <textarea
-              rows={6}
-              value={notesInput}
-              onChange={(e) => setNotesInput(e.target.value)}
-              placeholder="e.g. Needs extra practice on Spanish Subjunctive triggers. Strong vocabulary in travel contexts. Recommended homework: Chapter 4 reading."
-              className="w-full p-4 rounded-2xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary placeholder:text-text-subtle focus:border-accent-blue transition-colors"
-            />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                onClick={() => setSelectedStudentForNotes(null)}
-                className="tactile-btn btn-tactile-secondary px-4 py-2 rounded-full text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveNotes}
-                disabled={savingNotes}
-                className="tactile-btn btn-tactile-primary px-5 py-2 rounded-full text-xs font-semibold disabled:opacity-50"
-              >
-                {savingNotes ? "Saving..." : "Save Notes"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 3: Student Session History Inspector */}
-      {selectedStudentForHistory && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[28px] max-w-2xl w-full p-6 sm:p-8 border border-border-light shadow-2xl max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-border-light pb-4 shrink-0">
-              <div>
-                <h3 className="font-heading text-lg font-bold text-text-primary">
-                  Booking History: {selectedStudentForHistory.displayName || "Student"}
-                </h3>
-                <p className="font-body text-xs text-text-secondary">
-                  {studentBookingsList.length} total sessions on record.
-                </p>
-              </div>
-              <button
-                onClick={() => setSelectedStudentForHistory(null)}
-                className="p-2 rounded-full hover:bg-surface-muted text-text-subtle hover:text-text-primary"
-              >
-                <HugeIcon name="cancel" size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto py-4 space-y-3">
-              {studentBookingsList.length === 0 ? (
-                <p className="text-center py-8 text-xs text-text-secondary">
-                  No session bookings recorded for this student yet.
-                </p>
-              ) : (
-                studentBookingsList.map((b) => (
-                  <div
-                    key={b.id}
-                    className="p-4 bg-surface-near-white rounded-2xl border border-border-light flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-heading font-bold text-xs text-text-primary capitalize">
-                          {b.tier} Session
-                        </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
-                          • {b.status.replace("_", " ")}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-text-secondary mt-1">
-                        Ref: <span className="font-mono">{b.reference}</span> • Scheduled:{" "}
-                        {b.formattedSchedule || b.scheduledDate || "N/A"}
-                      </p>
-                    </div>
-
-                    {b.meetLink && (
-                      <a
-                        href={b.meetLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="tactile-btn btn-tactile-dark px-3.5 py-1.5 rounded-full text-xs font-semibold self-start sm:self-auto shrink-0 flex items-center gap-1"
-                      >
-                        <HugeIcon name="sparkles" size={12} />
-                        <span>Meeting Room</span>
-                      </a>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="border-t border-border-light pt-4 flex justify-end shrink-0">
-              <button
-                onClick={() => setSelectedStudentForHistory(null)}
-                className="px-5 py-2 bg-surface-muted text-text-primary rounded-full text-xs font-semibold hover:bg-surface-near-white"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal 4: Manual Lesson Scheduling */}
-      {selectedStudentForBooking && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreateManualBooking}
-            className="tactile-card rounded-[28px] max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-border-light pb-4">
-              <div>
-                <h3 className="font-heading text-lg font-bold text-text-primary">
-                  Schedule Lesson for {selectedStudentForBooking.displayName || "Student"}
-                </h3>
-                <p className="font-body text-xs text-text-secondary">
-                  Create an official booking and provision Google Meet.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedStudentForBooking(null)}
-                className="tactile-btn p-2 rounded-full hover:bg-surface-muted text-text-subtle hover:text-text-primary transition-colors"
-              >
-                <HugeIcon name="cancel" size={18} />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-text-primary mb-1">Lesson Tier</label>
-                <select
-                  value={manualTier}
-                  onChange={(e) => setManualTier(e.target.value as any)}
-                  className="w-full p-3 rounded-xl border border-border-light text-xs font-semibold bg-white text-text-primary focus:border-accent-blue"
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(null)}
+                  aria-label="Close edit modal"
+                  className="p-2 rounded-xl hover:bg-[#f1f6ff] text-[#6d7f9c] cursor-pointer"
                 >
-                  <option value="trial">Free Trial (30 mins • ₦0)</option>
-                  <option value="standard">Standard Lesson (60 mins • ₦15,000)</option>
-                  <option value="intensive">Intensive Lesson (90 mins • ₦25,000)</option>
-                </select>
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-text-primary mb-1">Date</label>
-                <input
-                  type="date"
-                  required
-                  value={manualDate}
-                  onChange={(e) => setManualDate(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-border-light text-xs font-body bg-white text-text-primary focus:border-accent-blue"
+              <form onSubmit={handleSaveEdit} className="space-y-4">
+                <div>
+                  <label htmlFor="edit-name" className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                    Full Name
+                  </label>
+                  <input
+                    id="edit-name"
+                    type="text"
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="edit-lang" className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                      Language Track
+                    </label>
+                    <select
+                      id="edit-lang"
+                      value={editLang}
+                      onChange={(e) => setEditLang(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                    >
+                      <option>French</option>
+                      <option>Spanish</option>
+                      <option>German</option>
+                      <option>English</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="edit-level" className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                      CEFR Level
+                    </label>
+                    <input
+                      id="edit-level"
+                      type="text"
+                      value={editLevel}
+                      onChange={(e) => setEditLevel(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#060f26] mb-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#0040c1]" />
+                    <span>WhatsApp / Phone</span>
+                  </label>
+                  <PhoneInput value={editPhone} onChange={setEditPhone} />
+                </div>
+                <div>
+                  <label htmlFor="edit-goal" className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                    Learning Goal
+                  </label>
+                  <textarea
+                    id="edit-goal"
+                    rows={2}
+                    value={editGoal}
+                    onChange={(e) => setEditGoal(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditTarget(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[#dce6f8] text-xs font-semibold text-[#556987] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    {savingEdit ? "Saving..." : "Save Profile"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal 2: Private Tutor Notes */}
+      <AnimatePresence>
+        {notesTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060f26]/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="w-full max-w-md bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
+                    Private Coaching Notes
+                  </p>
+                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
+                    {notesTarget.displayName}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotesTarget(null)}
+                  aria-label="Close notes modal"
+                  className="p-2 rounded-xl hover:bg-[#f1f6ff] text-[#6d7f9c] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleSaveNotes} className="space-y-4">
+                <textarea
+                  rows={5}
+                  value={notesText}
+                  onChange={(e) => setNotesText(e.target.value)}
+                  aria-label="Private tutor notes"
+                  placeholder="Track pronunciation focus, exam readiness, or custom drills..."
+                  className="w-full px-3.5 py-3 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] leading-relaxed focus:outline-none focus:border-[#0040c1]"
                 />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNotesTarget(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[#dce6f8] text-xs font-semibold text-[#556987] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingNotes}
+                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    {savingNotes ? "Saving..." : "Save Notes"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal 3: Booking History Inspector */}
+      <AnimatePresence>
+        {historyTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060f26]/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="w-full max-w-lg bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-4 max-h-[85vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
+                    Booking History
+                  </p>
+                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
+                    {historyTarget.displayName}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHistoryTarget(null)}
+                  aria-label="Close history modal"
+                  className="p-2 rounded-xl hover:bg-[#f1f6ff] text-[#6d7f9c] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-text-primary mb-1">Time Slot</label>
-                <input
-                  type="time"
-                  required
-                  value={manualTime}
-                  onChange={(e) => setManualTime(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-border-light text-xs font-body bg-white text-text-primary focus:border-accent-blue"
-                />
+              <div className="space-y-2.5">
+                {(studentStatsMap.get(historyTarget.uid)?.items || []).length === 0 ? (
+                  <p className="text-xs text-[#6d7f9c] py-6 text-center">
+                    No sessions logged for this student yet.
+                  </p>
+                ) : (
+                  (studentStatsMap.get(historyTarget.uid)?.items || []).map((b) => (
+                    <div
+                      key={b.id}
+                      className="p-3.5 rounded-xl bg-[#f8fbff] border border-[#e3ecfb] flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <p className="font-mono font-bold text-[#060f26]">{b.reference}</p>
+                        <p className="text-[#556987] mt-0.5">{b.formattedSchedule}</p>
+                      </div>
+                      <span className="font-mono text-[11px] uppercase font-semibold text-[#0040c1]">
+                        {b.status.replace("_", " ")}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
-            </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-border-light">
-              <button
-                type="button"
-                onClick={() => setSelectedStudentForBooking(null)}
-                className="tactile-btn btn-tactile-secondary px-4 py-2 rounded-full text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={creatingBooking}
-                className="tactile-btn btn-tactile-primary px-5 py-2 rounded-full text-xs font-semibold disabled:opacity-50"
-              >
-                {creatingBooking ? "Creating..." : "Confirm & Schedule"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Modal 4: Manual Schedule on Behalf */}
+      <AnimatePresence>
+        {scheduleTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060f26]/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="w-full max-w-md bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
+                    Book on Behalf
+                  </p>
+                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
+                    {scheduleTarget.displayName}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScheduleTarget(null)}
+                  aria-label="Close schedule modal"
+                  className="p-2 rounded-xl hover:bg-[#f1f6ff] text-[#6d7f9c] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <form onSubmit={handleScheduleForStudent} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="sched-date" className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                      Date
+                    </label>
+                    <input
+                      id="sched-date"
+                      type="date"
+                      required
+                      value={schedDate}
+                      onChange={(e) => setSchedDate(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs font-mono text-[#060f26]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="sched-time" className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                      Time (WAT)
+                    </label>
+                    <input
+                      id="sched-time"
+                      type="time"
+                      required
+                      value={schedTime}
+                      onChange={(e) => setSchedTime(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs font-mono text-[#060f26]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="sched-tier" className="flex items-center gap-1.5 text-xs font-semibold text-[#060f26] mb-1.5">
+                    <GraduationCap className="w-3.5 h-3.5 text-[#0040c1]" />
+                    <span>Lesson Tier</span>
+                  </label>
+                  <select
+                    id="sched-tier"
+                    value={schedTier}
+                    onChange={(e) =>
+                      setSchedTier(e.target.value as "trial" | "standard" | "intensive")
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                  >
+                    <option value="trial">Discovery Trial (30m)</option>
+                    <option value="standard">Standard 60m (₦15,000)</option>
+                    <option value="intensive">Intensive 90m (₦25,000)</option>
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setScheduleTarget(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[#dce6f8] text-xs font-semibold text-[#556987] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingSchedule}
+                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    {savingSchedule ? "Scheduling..." : "Confirm Session"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
-      {/* Confirmation Modal for Student Deletion */}
+      {/* Modal 5: Delete Student Confirmation */}
       <ConfirmationModal
-        isOpen={Boolean(studentToDelete)}
-        title={`Delete student "${studentToDelete?.displayName || "account"}"?`}
-        description="This will permanently delete this student record and all associated booking data. This action cannot be undone."
+        isOpen={Boolean(deleteTarget)}
+        title={`Remove ${deleteTarget?.displayName || "student"}?`}
+        description="This removes the student record from your active directory."
         confirmText="Delete Student"
-        cancelText="Keep Student"
         variant="danger"
-        iconName="trash"
         loading={deletingStudent}
-        onConfirm={handleConfirmDeleteStudent}
-        onCancel={() => setStudentToDelete(null)}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
+  );
+}
+
+export default function StudentsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-24 flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-[#0040c1] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <StudentsPageInner />
+    </Suspense>
   );
 }

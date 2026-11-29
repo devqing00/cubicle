@@ -37,7 +37,7 @@ export default function NotificationBell() {
 
   // Listen to user's notifications in real-time
   useEffect(() => {
-    if (!user) return;
+    if (!user || !db) return;
 
     const notifQuery = query(
       collection(db, "notifications"),

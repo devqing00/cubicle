@@ -1,228 +1,212 @@
 "use client";
 
 import React, { useState } from "react";
-import HugeIcon from "@/components/ui/HugeIcon";
-import Link from "next/link";
-import NumberTicker from "@/components/ui/NumberTicker";
-import FluencyConsole from "@/components/sections/FluencyConsole";
-
-interface Plan {
-  id: string;
-  name: string;
-  singlePrice: string;
-  bundlePrice: string;
-  duration: string;
-  tag: string;
-  description: string;
-  features: string[];
-  cta: string;
-  highlighted: boolean;
-}
-
-const plans: Plan[] = [
-  {
-    id: "trial",
-    name: "Free Trial",
-    singlePrice: "₦0",
-    bundlePrice: "₦0",
-    duration: "60 min",
-    tag: "First session only",
-    description:
-      "One full complimentary session to experience the conversational teaching style, ask questions, and test your current proficiency.",
-    features: [
-      "Full 60-minute 1-on-1 session",
-      "WhatsApp chat with your tutor",
-      "Google Meet private room link",
-      "Personalized proficiency feedback",
-      "Zero card details required upfront",
-    ],
-    cta: "Claim Free Trial",
-    highlighted: false,
-  },
-  {
-    id: "standard",
-    name: "Standard Track",
-    singlePrice: "₦15,000",
-    bundlePrice: "₦54,000",
-    duration: "60 min",
-    tag: "Most Popular",
-    description:
-      "A focused single session for targeted conversation mastery, exam prep (TEF/DELE), or consistent weekly fluency practice.",
-    features: [
-      "60-minute live speaking practice",
-      "Pre-lesson goal alignment",
-      "Google Meet video call & screen sharing",
-      "Post-session vocabulary notes",
-      "24hr flexible free rescheduling",
-    ],
-    cta: "Book Standard Session",
-    highlighted: true,
-  },
-  {
-    id: "intensive",
-    name: "Intensive Track",
-    singlePrice: "₦25,000",
-    bundlePrice: "₦90,000",
-    duration: "90 min",
-    tag: "Comprehensive",
-    description:
-      "Extended sessions for in-depth grammar breakdowns, professional interview simulations, or students preparing for urgent deadlines.",
-    features: [
-      "90-minute immersive deep-dive",
-      "Full speaking & writing feedback",
-      "Targeted grammar & idiom coaching",
-      "Session recording link archived in portal",
-      "Priority WhatsApp tutor support",
-    ],
-    cta: "Book Intensive Session",
-    highlighted: false,
-  },
-];
+import { Check } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { BillingMode, PRICING_TIERS, computeTierPricing } from "@/lib/marketing-data";
+import {
+  FizensPillButton,
+  FizensReveal,
+  MaskedTextReveal,
+  ScrollScaleReveal,
+} from "@/components/motion/FizensPrimitives";
 
 export default function PricingSection() {
-  const [billingMode, setBillingMode] = useState<"single" | "bundle">("single");
+  const [billingMode, setBillingMode] = useState<BillingMode>("single");
 
   return (
-    <section id="pricing" className="py-20 sm:py-28 px-4 sm:px-6 bg-surface-near-white relative">
-      <div className="max-w-[1200px] mx-auto w-full">
-        
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div className="max-w-2xl">
-            <h2 className="font-heading text-3xl sm:text-5xl md:text-6xl font-bold text-text-primary leading-[1.05] tracking-tight">
-              Straightforward pricing. <br className="hidden sm:inline" />
-              <span className="italic text-accent-blue">No surprises.</span>
-            </h2>
+    <section id="pricing" className="bg-white py-24 sm:py-32 px-6">
+      <div className="max-w-[1220px] mx-auto">
+        {/* Centered Fizens Header + Mode Switcher */}
+        <div className="text-center max-w-2xl mx-auto mb-14 space-y-6">
+          <div>
+            <FizensReveal y={24} blur={false}>
+              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
+                Pricing
+              </p>
+            </FizensReveal>
+            <MaskedTextReveal
+              text="Start Free. Pay Per Session With Total Control."
+              className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1]"
+            />
           </div>
 
-          {/* State Toggle: Single vs 4-Class Bundle */}
-          <div className="flex items-center gap-1 p-1 bg-surface-muted border border-border-light rounded-full self-start md:self-auto select-none shadow-2xs">
+          <FizensReveal delay={0.12} y={28}>
+          <div
+            className="inline-flex items-center gap-1 p-1.5 rounded-full bg-[#f3f7ff]"
+            role="tablist"
+            aria-label="Session billing format"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={billingMode === "single"}
               onClick={() => setBillingMode("single")}
-              className={`tactile-btn px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 ${
-                billingMode === "single"
-                  ? "bg-text-primary text-white shadow-xs"
-                  : "text-text-secondary hover:text-text-primary"
+              className={`relative px-5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                billingMode === "single" ? "text-white" : "text-[#52525b] hover:text-[#171717]"
               }`}
             >
-              Single Session
+              {billingMode === "single" && (
+                <motion.span
+                  layoutId="pricing-billing-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[#0040c1]"
+                />
+              )}
+              <span className="relative z-10">Single Session</span>
             </button>
+
             <button
               type="button"
+              role="tab"
+              aria-selected={billingMode === "bundle"}
               onClick={() => setBillingMode("bundle")}
-              className={`tactile-btn px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${
-                billingMode === "bundle"
-                  ? "bg-text-primary text-white shadow-xs"
-                  : "text-text-secondary hover:text-text-primary"
+              className={`relative px-5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                billingMode === "bundle" ? "text-white" : "text-[#52525b] hover:text-[#171717]"
               }`}
             >
-              <span>4-Session Pack</span>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
-                Save 10%
-              </span>
+              {billingMode === "bundle" && (
+                <motion.span
+                  layoutId="pricing-billing-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[#0040c1]"
+                />
+              )}
+              <span className="relative z-10">4-Session Pack · Save 10%</span>
             </button>
           </div>
+          </FizensReveal>
         </div>
 
-        {/* Pricing Cards Grid */}
-        <div className="pricing-grid-container grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch mb-16">
-          {plans.map((plan) => {
-            const price = billingMode === "single" ? plan.singlePrice : plan.bundlePrice;
-            const subtitle = billingMode === "single" ? `${plan.duration} session` : "Pack of 4 sessions";
+        {/* 3 Fizens Luminous Pricing Cards (Ice-Blue Side Cards + Electric Cobalt Center Card) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          {PRICING_TIERS.map((tier, idx) => {
+            const computed = computeTierPricing(tier, billingMode);
+            const isPopular = tier.highlighted;
 
             return (
-              <div
-                key={plan.id}
-                className={`tactile-card rounded-[28px] p-8 sm:p-10 flex flex-col justify-between border transition-all duration-300 ${
-                  plan.highlighted
-                    ? "tactile-card-dark relative scale-100 md:scale-[1.03] z-10 border-accent-blue/40 shadow-xl"
-                    : "border-border-light hover:border-border-subtle"
-                }`}
+              <ScrollScaleReveal
+                key={tier.id}
+                yOffset={isPopular ? 118 : 76}
+                xOffset={idx === 0 ? -52 : idx === 2 ? 52 : 0}
+                minScale={isPopular ? 0.84 : 0.87}
+                rotateFrom={idx === 0 ? -4.5 : idx === 2 ? 4.5 : 0}
+                rotateXFrom={14}
+                delay={idx * 0.09}
+                className="flex"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className={`text-[11px] font-mono uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full ${
-                      plan.highlighted
-                        ? "bg-accent-blue/20 text-accent-blue border border-accent-blue/30"
-                        : "bg-surface-muted text-text-subtle"
-                    }`}>
-                      {plan.tag}
-                    </span>
-                    <span className={`text-xs font-mono font-medium ${
-                      plan.highlighted ? "text-white/60" : "text-text-subtle"
-                    }`}>
-                      {plan.duration}
-                    </span>
-                  </div>
-
-                  <h3 className={`font-heading text-2xl font-bold mb-2 ${
-                    plan.highlighted ? "text-white" : "text-text-primary"
-                  }`}>
-                    {plan.name}
-                  </h3>
-
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className={`font-heading text-4xl sm:text-5xl font-bold tracking-tight ${
-                      plan.highlighted ? "text-white" : "text-text-primary"
-                    }`}>
-                      {price}
-                    </span>
-                  </div>
-
-                  <p className={`font-mono text-xs mb-6 ${
-                    plan.highlighted ? "text-white/60" : "text-text-secondary"
-                  }`}>
-                    {subtitle}
-                  </p>
-
-                  <p className={`font-body text-xs sm:text-sm leading-relaxed mb-6 ${
-                    plan.highlighted ? "text-white/80" : "text-text-secondary"
-                  }`}>
-                    {plan.description}
-                  </p>
-
-                  <ul className="space-y-3 mb-8">
-                    {plan.features.map((feature, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-xs font-body">
-                        <HugeIcon
-                          name="check"
-                          size={15}
-                          className={`shrink-0 mt-0.5 ${
-                            plan.highlighted ? "text-accent-blue" : "text-emerald-600"
-                          }`}
-                        />
-                        <span className={plan.highlighted ? "text-white/90" : "text-text-secondary"}>
-                          {feature}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  href="/signup?redirect=/dashboard/book"
-                  className={`tactile-btn w-full text-center py-3.5 rounded-full font-body text-xs font-semibold flex items-center justify-center gap-2 ${
-                    plan.highlighted ? "btn-tactile-primary" : "btn-tactile-dark"
+                <motion.div
+                  whileHover={{ y: -7, scale: 1.015 }}
+                  transition={{ type: "spring", stiffness: 320, damping: 22 }}
+                  className={`w-full rounded-[32px] p-8 sm:p-9 flex flex-col justify-between transition-shadow ${
+                    isPopular
+                      ? "fizens-cobalt-grid-bg text-white shadow-[0_28px_64px_rgba(0,64,193,0.28)]"
+                      : "bg-[#f3f7ff] text-[#171717] hover:shadow-[0_18px_42px_rgba(0,64,193,0.08)]"
                   }`}
                 >
-                  <span>{plan.cta}</span>
-                  <HugeIcon name="arrow-right" size={14} />
-                </Link>
-              </div>
+                  <div>
+                    {/* Top Metadata Line */}
+                    <div className="flex items-center justify-between text-xs mb-6">
+                      <span
+                        className={`font-semibold ${
+                          isPopular ? "text-blue-200" : "text-[#0040c1]"
+                        }`}
+                      >
+                        {tier.tag}
+                      </span>
+                      <span
+                        className={`font-mono ${
+                          isPopular ? "text-blue-200" : "text-[#71717a]"
+                        }`}
+                      >
+                        {tier.durationMinutes} min
+                      </span>
+                    </div>
+
+                    {/* Animated Price Flip Readout */}
+                    <div className="flex items-baseline gap-2.5 mb-1.5 overflow-hidden">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={`${tier.id}-${billingMode}`}
+                          initial={{ y: 18, opacity: 0 }}
+                          animate={{ y: 0, opacity: 1 }}
+                          exit={{ y: -18, opacity: 0 }}
+                          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                          className={`font-heading text-4xl sm:text-5xl font-medium tracking-[-0.03em] tabular-nums inline-block ${
+                            isPopular ? "text-white" : "text-[#171717]"
+                          }`}
+                        >
+                          {computed.formattedPrice}
+                        </motion.span>
+                      </AnimatePresence>
+                      {computed.savingsLabel && (
+                        <span
+                          className={`text-xs font-medium ${
+                            isPopular ? "text-blue-100" : "text-[#0040c1]"
+                          }`}
+                        >
+                          · {computed.savingsLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    <p
+                      className={`font-mono text-xs mb-6 pb-6 border-b ${
+                        isPopular
+                          ? "text-blue-100/80 border-white/15"
+                          : "text-[#71717a] border-[#dbe6fb]"
+                      }`}
+                    >
+                      {computed.subtitle}
+                    </p>
+
+                    <h3
+                      className={`font-heading text-xl font-medium mb-2 ${
+                        isPopular ? "text-white" : "text-[#171717]"
+                      }`}
+                    >
+                      {tier.name}
+                    </h3>
+
+                    <p
+                      className={`text-sm leading-relaxed mb-7 ${
+                        isPopular ? "text-blue-100" : "text-[#52525b]"
+                      }`}
+                    >
+                      {tier.description}
+                    </p>
+
+                    <ul className="space-y-3 mb-9">
+                      {tier.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2.5 text-sm">
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                              isPopular
+                                ? "bg-white/15 text-white"
+                                : "bg-white text-[#0040c1]"
+                            }`}
+                          >
+                            <Check size={12} strokeWidth={2.5} />
+                          </span>
+                          <span className={isPopular ? "text-blue-50" : "text-[#3f3f46]"}>
+                            {feat}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <FizensPillButton
+                    href="/signup?redirect=/dashboard/book"
+                    label={tier.cta}
+                    variant={isPopular ? "white" : "cobalt"}
+                    className="w-full"
+                  />
+                </motion.div>
+              </ScrollScaleReveal>
             );
           })}
         </div>
-
-        {/* 
-          INTERACTIVE FLUENCY LAB & COMMAND CONSOLE:
-          Replaces bland static counters with an interactive audio visualizer,
-          CEFR benchmark explorer, 1-click slot shifter, and private room simulator.
-        */}
-        <div className="mt-8">
-          <FluencyConsole />
-        </div>
-
       </div>
     </section>
   );

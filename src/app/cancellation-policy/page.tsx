@@ -1,102 +1,158 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import HugeIcon from "@/components/ui/HugeIcon";
+import { ArrowUpRight, Calendar, Clock, ShieldCheck, Sparkles } from "lucide-react";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
+import { useSmoothScroll } from "@/hooks/useSmoothScroll";
+import {
+  FizensPillButton,
+  FizensReveal,
+  MaskedTextReveal,
+  ScrollScaleReveal,
+} from "@/components/motion/FizensPrimitives";
+
+const policies = [
+  {
+    number: "01",
+    icon: Sparkles,
+    title: "Complimentary Trial Eligibility",
+    summary: "One free 30-minute diagnostic per learner",
+    body: "Discovery trials are limited to one complimentary 30-minute session per learner. Missed trials without advance notice cannot be rebooked as free trials, though standard paid slots remain open.",
+  },
+  {
+    number: "02",
+    icon: Calendar,
+    title: "24-Hour Penalty-Free Rescheduling",
+    summary: "Shift any paid lesson in one tap",
+    body: "Any paid session can be shifted free of charge up to 24 hours prior to its scheduled start time directly from your student dashboard—your private Google Meet room updates automatically.",
+  },
+  {
+    number: "03",
+    icon: Clock,
+    title: "Late Cancellations & No-Shows",
+    summary: "Protects dedicated tutor preparation windows",
+    body: "Changes requested under 24 hours before class—or failing to join the Google Meet room within 15 minutes of start—are non-refundable to respect dedicated tutor reservation time.",
+  },
+  {
+    number: "04",
+    icon: ShieldCheck,
+    title: "Tutor Cancellation Guarantee",
+    summary: "Priority rebooking + complimentary credit",
+    body: "In the rare event an instructor must reschedule due to an unforeseen emergency, you receive an immediate full credit or priority reschedule plus a bonus lesson credit.",
+  },
+];
+
+const platformNumber = (
+  process.env.NEXT_PUBLIC_PLATFORM_WHATSAPP_NUMBER || "2348000000000"
+).replace(/[^0-9]/g, "");
 
 export default function CancellationPolicyPage() {
+  useSmoothScroll();
+
   return (
-    <div className="min-h-screen bg-surface-near-white font-body text-text-primary flex flex-col justify-between">
+    <div className="min-h-screen bg-white text-[#171717] flex flex-col justify-between">
       <Navbar />
 
-      <main className="pt-[140px] pb-[100px] px-6">
-        <div className="max-w-[900px] mx-auto w-full">
-          
-          {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h1 className="font-heading text-4xl sm:text-5xl font-bold text-text-primary tracking-tight leading-[1.1] mb-6">
-              Cancellation & Rescheduling <span className="italic text-accent-blue">Policy.</span>
-            </h1>
-            <p className="font-body text-base text-text-secondary leading-relaxed font-normal">
-              Fair, transparent rules designed to respect both student flexibility and instructor preparation time.
-            </p>
+      <main className="overflow-x-clip">
+        <section className="relative overflow-hidden bg-white pt-32 sm:pt-40 pb-14 sm:pb-16 px-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 fizens-grid-bg"
+          />
+          <div className="relative z-10 max-w-[920px] mx-auto text-center space-y-5">
+            <FizensReveal y={18} blur={false}>
+              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
+                Booking Policy
+              </p>
+            </FizensReveal>
+
+            <MaskedTextReveal
+              as="h1"
+              text="Cancellation & Rescheduling Policy"
+              className="font-heading text-4xl sm:text-5xl lg:text-[56px] font-medium text-[#171717] leading-[1.06] tracking-[-0.035em]"
+            />
+
+            <FizensReveal delay={0.14} y={18}>
+              <p className="text-base sm:text-lg text-[#52525b] max-w-xl mx-auto leading-relaxed">
+                Clear, balanced guidelines built to honor both your real-world schedule and dedicated 1-on-1 instructor preparation time.
+              </p>
+            </FizensReveal>
           </div>
+        </section>
 
-          {/* Policy Cards Grid */}
-          <div className="space-y-8 mb-16">
-            
-            {/* Free Trial Rule */}
-            <div className="tactile-card p-8 rounded-[24px] flex flex-col sm:flex-row items-start gap-6">
-              <div className="w-12 h-12 bg-accent-blue/10 rounded-2xl border border-accent-blue/20 flex items-center justify-center text-accent-blue shrink-0">
-                <HugeIcon name="sparkles" size={24} />
-              </div>
-              <div>
-                <h3 className="font-heading text-xl font-bold text-text-primary mb-2">Free Trial Redemption</h3>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">
-                  Free trial sessions are limited to strictly <strong>one redemption per student</strong>. If you miss your scheduled free trial session without notice, you may not claim another free trial, but you are welcome to book standard sessions.
-                </p>
-              </div>
-            </div>
+        <section className="bg-white py-10 sm:py-16 px-6 pb-24">
+          <div className="max-w-[920px] mx-auto space-y-5">
+            {policies.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <ScrollScaleReveal
+                  key={item.title}
+                  yOffset={36}
+                  minScale={0.96}
+                  delay={idx * 0.05}
+                >
+                  <div className="rounded-[28px] bg-[#f3f7ff] p-7 sm:p-9 flex flex-col sm:flex-row items-start gap-6">
+                    <div className="w-11 h-11 rounded-2xl bg-white text-[#0040c1] flex items-center justify-center shrink-0 shadow-[0_8px_20px_rgba(0,64,193,0.08)]">
+                      <Icon size={19} />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#0040c1] font-medium">
+                        <span className="font-mono">{item.number}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{item.summary}</span>
+                      </div>
+                      <h2 className="font-heading text-xl sm:text-2xl font-medium text-[#171717]">
+                        {item.title}
+                      </h2>
+                      <p className="text-sm sm:text-[15px] text-[#52525b] leading-relaxed">
+                        {item.body}
+                      </p>
+                    </div>
+                  </div>
+                </ScrollScaleReveal>
+              );
+            })}
 
-            {/* 24-Hour Rescheduling Rule */}
-            <div className="tactile-card p-8 rounded-[24px] flex flex-col sm:flex-row items-start gap-6">
-              <div className="w-12 h-12 bg-surface-muted rounded-2xl border border-border-light flex items-center justify-center text-text-primary shrink-0">
-                <HugeIcon name="calendar" size={24} />
-              </div>
-              <div>
-                <h3 className="font-heading text-xl font-bold text-text-primary mb-2">24-Hour Rescheduling Rule</h3>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">
-                  Paid sessions can be rescheduled <strong>free of charge</strong> if requested more than 24 hours prior to the scheduled lesson time. You can request a reschedule directly from your student dashboard or via your instructor&apos;s WhatsApp link.
-                </p>
-              </div>
-            </div>
+            <ScrollScaleReveal yOffset={36} minScale={0.96} className="pt-6">
+              <div className="relative rounded-[32px] bg-[#060f26] text-white p-8 sm:p-11 overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[0_24px_60px_rgba(6,15,38,0.2)]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(ellipse 60% 60% at 90% 18%, rgba(41, 112, 255, 0.32) 0%, rgba(41, 112, 255, 0) 70%)",
+                  }}
+                />
+                <div className="relative z-10 space-y-2 max-w-md">
+                  <h2 className="font-heading text-2xl font-medium text-white">
+                    Need help adjusting an active booking?
+                  </h2>
+                  <p className="text-sm text-blue-100/75 leading-relaxed">
+                    Reach our student desk directly on WhatsApp or open your dashboard to move a session.
+                  </p>
+                </div>
 
-            {/* Late Cancellations & No-Shows */}
-            <div className="tactile-card p-8 rounded-[24px] flex flex-col sm:flex-row items-start gap-6">
-              <div className="w-12 h-12 bg-red-50 rounded-2xl border border-red-200 flex items-center justify-center text-red-600 shrink-0">
-                <HugeIcon name="alert" size={24} />
+                <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
+                  <FizensPillButton
+                    href="/dashboard"
+                    label="Open Dashboard"
+                    variant="white"
+                  />
+                  <a
+                    href={`https://wa.me/${platformNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/18 text-white text-sm font-medium transition-colors whitespace-nowrap"
+                  >
+                    <span>WhatsApp Desk</span>
+                    <ArrowUpRight size={15} />
+                  </a>
+                </div>
               </div>
-              <div>
-                <h3 className="font-heading text-xl font-bold text-text-primary mb-2">Late Cancellations & No-Shows</h3>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">
-                  Cancellations or reschedule requests made less than 24 hours before the session start time, as well as no-shows (failing to join the Google Meet room within 15 minutes of session start), are <strong>non-refundable and non-reschedulable</strong> to compensate instructor time.
-                </p>
-              </div>
-            </div>
-
-            {/* Instructor Cancellation Guarantee */}
-            <div className="tactile-card p-8 rounded-[24px] flex flex-col sm:flex-row items-start gap-6">
-              <div className="w-12 h-12 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
-                <HugeIcon name="shield" size={24} />
-              </div>
-              <div>
-                <h3 className="font-heading text-xl font-bold text-text-primary mb-2">Instructor Cancellation Guarantee</h3>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">
-                  In the rare event that your instructor must cancel a lesson due to an emergency, you will receive an immediate full refund or priority reschedule credit along with a complimentary bonus credit.
-                </p>
-              </div>
-            </div>
-
+            </ScrollScaleReveal>
           </div>
-
-          {/* Contact Support Note */}
-          <div className="text-center tactile-card p-8 rounded-[28px]">
-            <h3 className="font-heading text-lg font-bold text-text-primary mb-1">Need help with a booking?</h3>
-            <p className="font-body text-xs text-text-secondary mb-4">Contact our support team directly on WhatsApp for instant assistance.</p>
-            <a
-              href={`https://wa.me/${(process.env.NEXT_PUBLIC_PLATFORM_WHATSAPP_NUMBER || "2348000000000").replace(/[^0-9]/g, '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="tactile-btn btn-tactile-whatsapp inline-flex items-center gap-2 px-7 py-3 rounded-full font-body text-xs font-semibold"
-            >
-              <HugeIcon name="comment" size={16} />
-              <span>Contact WhatsApp Support</span>
-            </a>
-          </div>
-
-        </div>
+        </section>
       </main>
 
       <Footer />

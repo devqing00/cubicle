@@ -1,149 +1,274 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import HugeIcon from "@/components/ui/HugeIcon";
+import { useSearchParams } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  ArrowUpRight,
+  Check,
+  GraduationCap,
+  Mic,
+  Award,
+  Clock,
+} from "lucide-react";
+import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 
-interface Subject {
+interface TrackSpec {
   id: string;
+  code: string;
   name: string;
-  nativeName: string;
-  flagEmoji: string;
-  level: string;
-  description: string;
-  popularFor: string;
-  curriculum: string[];
+  nativeTitle: string;
+  cefrRange: string;
+  examFocus: string;
+  cadence: string;
+  summary: string;
+  modules: string[];
 }
 
-const SUBJECTS: Subject[] = [
-  {
-    id: "spanish",
-    name: "Spanish",
-    nativeName: "Español",
-    flagEmoji: "🇪🇸",
-    level: "A1 to C2 • Conversational & DELE Prep",
-    description: "Master grammar fundamentals, practical everyday conversation, Latin American idioms, and professional business Spanish.",
-    popularFor: "Travel, Relocation, Business, DELE Exam",
-    curriculum: ["Pronunciation & Ser vs Estar", "Past Tenses (Pretérito & Imperfecto)", "Subjunctive Mood Mastery", "Real-World Native Dialogue"],
-  },
+const TRACKS: TrackSpec[] = [
   {
     id: "french",
-    name: "French",
-    nativeName: "Français",
-    flagEmoji: "🇫🇷",
-    level: "A1 to C1 • DELF/DALF & TEF Canada",
-    description: "Develop authentic Parisian pronunciation, conversational fluency, and rigorous preparation for immigration TEF/DELF exams.",
-    popularFor: "TEF Canada Immigration, Diplomacy, Academics",
-    curriculum: ["French Phonetics & Nasal Vowels", "Passé Composé & Imparfait", "Conditional & Formal Etiquette", "TEF Exam Speaking Drills"],
+    code: "French",
+    name: "French Immersion",
+    nativeTitle: "Français Professionnel & DELF",
+    cefrRange: "A1 → C1",
+    examFocus: "DELF B2 · TEF Canada · DALF C1",
+    cadence: "2–3 sessions / week",
+    summary:
+      "Built for Francophone career growth, TEF Canada Express Entry, and natural Parisian conversation without textbook stiffness.",
+    modules: [
+      "Nasal vowel & liaison pronunciation practice",
+      "Subjunctive reflex during live dialogue",
+      "DELF / TEF oral argumentation & counter-questions",
+      "Executive briefing & negotiation phrasing",
+    ],
   },
   {
-    id: "english",
-    name: "Business & Academic English",
-    nativeName: "English",
-    flagEmoji: "🇬🇧",
-    level: "B1 to C2 • IELTS, TOEFL & Executive",
-    description: "Refine executive presentation skills, corporate communication, accent neutralization, and score 8.0+ on IELTS Academic.",
-    popularFor: "Executive Interviews, IELTS, University Admissions",
-    curriculum: ["High-Impact Business Vocabulary", "Accent & Intonation Polish", "IELTS Task 2 & Speaking Part 3", "Negotiation & Persuasion"],
+    id: "spanish",
+    code: "Spanish",
+    name: "Spanish Fluency",
+    nativeTitle: "Español Conversacional & DELE",
+    cefrRange: "A1 → C1",
+    examFocus: "DELE B1/B2 · SIELE",
+    cadence: "2 sessions / week",
+    summary:
+      "Master natural Latin American & Peninsular rhythm, fluid past-tense storytelling, and high-speed native listening comprehension.",
+    modules: [
+      "Pretérito vs. Imperfecto natural storytelling",
+      "Subjunctive triggers in persuasion & diplomacy",
+      "Rapid-speech podcast breakdown",
+      "DELE speaking task simulations",
+    ],
   },
   {
     id: "german",
-    name: "German",
-    nativeName: "Deutsch",
-    flagEmoji: "🇩🇪",
-    level: "A1 to B2 • Goethe-Zertifikat & Work",
-    description: "Break down German noun genders, case systems (Akkusativ/Dativ), and conversational fluency for working in DACH regions.",
-    popularFor: "Study in Germany, Blue Card, Goethe Exam",
-    curriculum: ["Articles (Der, Die, Das) & Cases", "Modal Verbs & Word Order (TeKaMoLo)", "Professional Workplace German", "Goethe Speaking Simulation"],
+    code: "German",
+    name: "German Precision",
+    nativeTitle: "Deutsch für Beruf & Goethe",
+    cefrRange: "A1 → B2",
+    examFocus: "Goethe-Zertifikat B1/B2 · TestDaF",
+    cadence: "2–3 sessions / week",
+    summary:
+      "Structured practice with German cases, word order, and technical workplace fluency for relocation to Germany, Austria, or Switzerland.",
+    modules: [
+      "Nominativ / Akkusativ / Dativ real-time drills",
+      "TeKaMoLo & subordinate clause flow",
+      "Engineering & tech interview simulations",
+      "Goethe B1/B2 structured presentation practice",
+    ],
   },
   {
-    id: "mandarin",
-    name: "Mandarin Chinese",
-    nativeName: "普通话 (Pǔtōnghuà)",
-    flagEmoji: "🇨🇳",
-    level: "HSK 1 to 4 • Tones & Business",
-    description: "Gain confidence in the 4 tonal inflections, Pinyin phonetics, essential Hanzi radicals, and modern commercial Mandarin.",
-    popularFor: "Trade, Global Business, HSK Certification",
-    curriculum: ["The 4 Tones & Pinyin Fluency", "Essential Sentence Structures (SVO+Time)", "Commerce & Trade Vocabulary", "HSK Practice Modules"],
-  }
+    id: "english",
+    code: "English",
+    name: "Executive English",
+    nativeTitle: "IELTS Mastery & Boardroom Poise",
+    cefrRange: "B1 → C2",
+    examFocus: "IELTS Band 8.0+ · OET · Global Leadership",
+    cadence: "1–2 sessions / week",
+    summary:
+      "High-clarity spoken articulation, executive conciseness, and Band 8+ IELTS speaking preparation tailored to international professionals.",
+    modules: [
+      "Stress-timing & confident vocal pacing",
+      "IELTS Part 2 & Part 3 high-band structuring",
+      "Leadership Q&A and persuasive storytelling",
+      "Clear, confident spontaneous speaking",
+    ],
+  },
 ];
 
-export default function SubjectsPage() {
-  const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
+function SubjectsPageInner() {
+  const searchParams = useSearchParams();
+  const previewParam = searchParams.get("preview");
+  const previewQuery = previewParam ? `?preview=${previewParam}` : "";
+  const [selectedId, setSelectedId] = useState<string>(TRACKS[0].id);
+
+  const activeTrack = TRACKS.find((t) => t.id === selectedId) || TRACKS[0];
 
   return (
-    <div className="space-y-8 font-body">
-      
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl sm:text-4xl font-bold text-text-primary tracking-tight">
-            Language Learning Catalog
-          </h1>
-          <p className="font-body text-xs sm:text-sm text-text-secondary mt-1">
-            Explore 1-on-1 personalized language tracks tailored to your career and personal goals.
-          </p>
-        </div>
-
-        <Link
-          href="/dashboard/book"
-          className="tactile-btn btn-tactile-dark px-6 py-3 rounded-full font-body text-xs font-semibold self-start md:self-auto"
-        >
-          Book 1-on-1 Session
-        </Link>
+    <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
+      <div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
+          Curriculum Explorer
+        </p>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+          Language Tracks &amp; Syllabi
+        </h1>
       </div>
 
-      {/* Grid of Subject Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {SUBJECTS.map((subject) => (
-          <div
-            key={subject.id}
-            className="tactile-card p-7 rounded-[28px] flex flex-col justify-between hover:border-accent-blue/40 transition-all group"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-3xl">{subject.flagEmoji}</span>
-                <span className="text-[11px] font-semibold text-text-secondary">
-                  {subject.level.split("•")[0].trim()}
+      {/* Track Selector Matrix */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {TRACKS.map((track) => {
+          const isSelected = track.id === activeTrack.id;
+          return (
+            <button
+              key={track.id}
+              type="button"
+              onClick={() => setSelectedId(track.id)}
+              aria-pressed={isSelected}
+              className={`rounded-2xl p-5 text-left border transition-all cursor-pointer ${
+                isSelected
+                  ? "bg-[#060f26] border-[#193064] text-white"
+                  : "bg-white border-[#dce6f8] hover:border-[#0040c1] text-[#060f26]"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-[0.18em] ${
+                    isSelected ? "text-[#7ab2ff]" : "text-[#0040c1]"
+                  }`}
+                >
+                  {track.code}
+                </span>
+                <span
+                  className={`font-mono text-[11px] font-bold ${
+                    isSelected ? "text-white" : "text-[#556987]"
+                  }`}
+                >
+                  {track.cefrRange}
                 </span>
               </div>
-
-              <h3 className="font-heading text-xl font-bold text-text-primary group-hover:text-accent-blue transition-colors">
-                {subject.name}
-              </h3>
-              <p className="font-heading text-xs font-semibold text-text-subtle mb-3">
-                {subject.nativeName}
+              <h2 className="font-heading text-lg font-bold mt-3">{track.name}</h2>
+              <p
+                className={`text-xs mt-1 truncate ${
+                  isSelected ? "text-[#9cb6e2]" : "text-[#6d7f9c]"
+                }`}
+              >
+                {track.nativeTitle}
               </p>
-
-              <p className="font-body text-xs text-text-secondary leading-relaxed mb-6">
-                {subject.description}
-              </p>
-
-              {/* Curriculum Highlights */}
-              <div className="space-y-1.5 pt-4 border-t border-border-light mb-6">
-                <p className="font-heading text-[11px] font-bold text-text-primary uppercase tracking-wider">
-                  Curriculum Highlights
-                </p>
-                {subject.curriculum.slice(0, 3).map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs text-text-secondary">
-                    <HugeIcon name="check" size={12} className="text-accent-blue shrink-0" />
-                    <span className="truncate">{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <Link
-              href="/dashboard/book"
-              className="tactile-btn btn-tactile-secondary w-full py-3 rounded-full text-xs font-heading font-bold flex items-center justify-center gap-2"
-            >
-              <span>Schedule {subject.name}</span>
-              <HugeIcon name="arrow-right" size={14} />
-            </Link>
-          </div>
-        ))}
+            </button>
+          );
+        })}
       </div>
 
+      {/* Interactive Midnight Spotlight Console */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTrack.id}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.2 }}
+        >
+          <CubicleSpatialSurface
+            tone="midnight"
+            className="rounded-[28px] bg-[#060f26] border border-[#193064] p-7 sm:p-9 text-white"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-7 space-y-5">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7ab2ff]">
+                    {activeTrack.code} · {activeTrack.cefrRange}
+                  </p>
+                  <h2 className="font-heading text-3xl sm:text-4xl font-bold text-white mt-1">
+                    {activeTrack.name}
+                  </h2>
+                  <p className="font-mono text-xs text-[#9cb6e2] mt-1">
+                    {activeTrack.nativeTitle}
+                  </p>
+                </div>
+
+                <p className="text-sm text-[#c7daf7] leading-relaxed">
+                  {activeTrack.summary}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="rounded-2xl bg-white/6 border border-white/10 p-4">
+                    <div className="flex items-center gap-2 text-[#7ab2ff] text-xs font-mono uppercase">
+                      <Award className="w-3.5 h-3.5" />
+                      <span>Exam &amp; Career Focus</span>
+                    </div>
+                    <p className="text-xs font-semibold text-white mt-1.5">
+                      {activeTrack.examFocus}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-white/6 border border-white/10 p-4">
+                    <div className="flex items-center gap-2 text-[#7ab2ff] text-xs font-mono uppercase">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Recommended Pace</span>
+                    </div>
+                    <p className="text-xs font-semibold text-white mt-1.5">
+                      {activeTrack.cadence}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl bg-white/6 border border-white/10 p-6 space-y-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
+                    Core Modules
+                  </span>
+                  <GraduationCap className="w-4 h-4 text-[#7ab2ff]" />
+                </div>
+
+                <ul className="space-y-3">
+                  {activeTrack.modules.map((mod) => (
+                    <li
+                      key={mod}
+                      className="flex items-start gap-2.5 text-xs text-white/90"
+                    >
+                      <Check className="w-4 h-4 text-[#2970ff] shrink-0 mt-0.5" />
+                      <span>{mod}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row gap-2.5">
+                  <Link
+                    href={`/dashboard/book${previewQuery}`}
+                    className="flex-1 py-3 px-4 rounded-xl bg-[#2970ff] hover:bg-[#1d5ee6] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>Book Track Session</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href={`/dashboard/resources${previewQuery}`}
+                    className="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center justify-center transition-colors"
+                  >
+                    Study Resources
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </CubicleSpatialSurface>
+        </motion.div>
+      </AnimatePresence>
     </div>
+  );
+}
+
+export default function SubjectsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-24 flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-[#0040c1] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <SubjectsPageInner />
+    </Suspense>
   );
 }

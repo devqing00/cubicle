@@ -26,7 +26,7 @@ const scenarios: Record<PolicyScenario, ScenarioData> = {
     badge: "100% Free Rescheduling or Credit",
     badgeStyle: "bg-emerald-50 text-emerald-700 border-emerald-200",
     title: "Standard Cancellation / Reschedule Window",
-    verdict: "Zero penalty. 1-click slot change in your dashboard.",
+    verdict: "No penalty. One-click slot change in your dashboard.",
     explanation:
       "Life happens. If you adjust your session at least 24 hours prior to class, your slot is instantly released back to the calendar. You can book any new slot immediately or receive a full credit balance.",
     actionText: "Simulate 1-Click Reschedule",
@@ -158,7 +158,7 @@ export default function PolicySection() {
               </div>
               <h4 className="font-heading font-bold text-sm text-text-primary">24h+ Advance Window</h4>
               <p className="font-body text-xs text-text-secondary leading-relaxed">
-                Zero rescheduling penalties. Unlimited self-service date/time changes in your student portal.
+                No rescheduling fees. Unlimited self-service date and time changes in your student portal.
               </p>
             </div>
 

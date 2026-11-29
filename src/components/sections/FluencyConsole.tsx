@@ -276,7 +276,7 @@ export default function FluencyConsole() {
                   <NumberTicker value={24} suffix="h" />
                 </span>
                 <p className="font-body text-xs text-slate-400 mt-1">
-                  Free rescheduling window with zero penalties or lock-ins
+                  Free rescheduling window with no fees or lock-ins
                 </p>
               </div>
 
@@ -308,7 +308,7 @@ export default function FluencyConsole() {
 
               <div className="space-y-3">
                 <span className="font-mono text-xs text-slate-400 uppercase tracking-wider block">
-                  Shifted Slot (Zero Penalty)
+                  Shifted Slot (Free)
                 </span>
                 <div className={`p-4 rounded-xl border transition-all ${
                   rescheduleState === "shifted"

@@ -1,53 +1,79 @@
 import React from "react";
 import Link from "next/link";
-import HugeIcon from "@/components/ui/HugeIcon";
+import Image from "next/image";
+import { ArrowLeft } from "lucide-react";
+import { AuthStudioShowcase } from "@/components/studio/AuthStudioShowcase";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-surface-near-white flex flex-col justify-between relative overflow-hidden font-body text-text-primary">
-      {/* Decorative Glow Mesh Background */}
-      <div className="absolute -top-[200px] -right-[200px] w-[600px] h-[600px] bg-accent-blue/5 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute -bottom-[200px] -left-[200px] w-[600px] h-[600px] bg-accent-blue/5 rounded-full blur-[140px] pointer-events-none" />
+    <div className="min-h-screen bg-white text-[#171717] grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Interactive Architectural Studio Showcase (Desktop) */}
+      <AuthStudioShowcase />
 
-      {/* Top Header Navigation */}
-      <header className="w-full max-w-7xl mx-auto px-6 py-6 flex items-center justify-between relative z-20">
-        <Link 
-          href="/" 
-          className="flex items-center gap-2 group focus-visible:ring-2 focus-visible:ring-accent-blue rounded-lg"
-          aria-label="Return to Cubicle home"
-        >
-          <span className="font-heading text-2xl font-bold tracking-tight text-text-primary">
-            Cubicle.
-          </span>
-        </Link>
+      {/* Right Clean Auth Canvas */}
+      <div className="lg:col-span-7 flex flex-col justify-between min-h-screen relative overflow-hidden bg-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 fizens-grid-bg"
+        />
+        <header className="w-full max-w-2xl mx-auto px-6 py-6 flex items-center justify-between relative z-20">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 lg:hidden"
+            aria-label="Return to Cubicle home"
+          >
+            <Image
+              src="/images/cubicle_logo.png"
+              alt="Cubicle"
+              width={24}
+              height={26}
+              style={{ width: "24px", height: "26px" }}
+              className="object-contain"
+            />
+            <span className="font-heading text-lg font-semibold tracking-[-0.02em] text-[#171717]">
+              Cubicle
+            </span>
+          </Link>
 
-        <Link 
-          href="/" 
-          className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary hover:text-accent-blue transition-colors px-3 py-1.5 rounded-full bg-white border border-border-light shadow-2xs group focus-visible:ring-2 focus-visible:ring-accent-blue"
-          aria-label="Back to home page"
-        >
-          <HugeIcon name="chevron-left" size={14} className="group-hover:-translate-x-0.5 transition-transform" />
-          <span>Back to Home</span>
-        </Link>
-      </header>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#52525b] hover:text-[#0040c1] transition-colors px-4 py-2 rounded-full bg-white border border-[#e5ecf8] shadow-[0_4px_14px_rgba(0,64,193,0.05)] ml-auto"
+            aria-label="Back to home page"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to Home</span>
+          </Link>
+        </header>
 
-      {/* Main Content Viewport */}
-      <main className="flex-1 flex items-center justify-center p-6 relative z-10 w-full">
-        <div className="w-full max-w-md mx-auto">
-          {children}
-        </div>
-      </main>
+        <main className="flex-1 flex items-center justify-center px-6 py-6 relative z-10 w-full">
+          <div className="w-full max-w-[440px] mx-auto">{children}</div>
+        </main>
 
-      {/* Auth Footer */}
-      <footer className="w-full max-w-7xl mx-auto px-6 py-6 text-center text-xs text-text-subtle relative z-20">
-        <div className="flex items-center justify-center gap-6">
-          <Link href="/privacy" className="hover:text-text-primary transition-colors focus-visible:ring-2 focus-visible:ring-accent-blue rounded">Privacy Policy</Link>
-          <span>•</span>
-          <Link href="/terms" className="hover:text-text-primary transition-colors focus-visible:ring-2 focus-visible:ring-accent-blue rounded">Terms of Service</Link>
-          <span>•</span>
-          <Link href="/contact" className="hover:text-text-primary transition-colors focus-visible:ring-2 focus-visible:ring-accent-blue rounded">Help Center</Link>
-        </div>
-      </footer>
+        <footer className="w-full max-w-2xl mx-auto px-6 py-6 text-center text-xs text-[#71717a] relative z-20">
+          <div className="flex items-center justify-center gap-4">
+            <Link
+              href="/privacy"
+              className="hover:text-[#0040c1] transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/terms"
+              className="hover:text-[#0040c1] transition-colors"
+            >
+              Terms of Service
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link
+              href="/contact"
+              className="hover:text-[#0040c1] transition-colors"
+            >
+              Support Desk
+            </Link>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

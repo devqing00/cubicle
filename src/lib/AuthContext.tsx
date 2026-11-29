@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { doc, getDoc, setDoc, onSnapshot } from "firebase/firestore";
-import { auth, db } from "./firebase";
+import { auth, db, isFirebaseConfigured } from "./firebase";
 
 export interface UserData {
   uid: string;
@@ -42,9 +42,13 @@ const AuthContext = createContext<AuthContextType>({ user: null, userData: null,
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userData, setUserData] = useState<UserData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(isFirebaseConfigured && auth && db));
 
   useEffect(() => {
+    if (!isFirebaseConfigured || !auth || !db) {
+      return;
+    }
+
     let userDocUnsubscribe: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (authUser) => {
@@ -84,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return;
           }
 
-          let fetchedData = userSnap.data() as UserData;
+          const fetchedData = userSnap.data() as UserData;
 
           // Auto-promote to Tutor/Admin if email matches NEXT_PUBLIC_ADMIN_EMAIL (supports comma-separated emails for discreet super admin access)
           const adminEmails = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "")
@@ -136,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshUserData = async () => {
-    if (user) {
+    if (user && db) {
       try {
         const userDoc = await getDoc(doc(db, "users", user.uid));
         if (userDoc.exists()) {

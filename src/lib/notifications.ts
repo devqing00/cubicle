@@ -26,7 +26,7 @@ export async function sendAppNotification({
   link?: string;
 }) {
   try {
-    if (!userId) return;
+    if (!userId || !db) return;
     await addDoc(collection(db, "notifications"), {
       userId,
       title,

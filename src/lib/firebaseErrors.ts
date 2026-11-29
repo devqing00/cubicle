@@ -41,6 +41,9 @@ export function getCleanErrorMessage(error: unknown, fallbackMessage = "An unexp
   if (errorCode === "auth/account-exists-with-different-credential") {
     return "An account already exists with the same email address under a different sign-in method.";
   }
+  if (errorCode === "auth/invalid-api-key" || rawMessage.includes("auth/invalid-api-key")) {
+    return "Authentication is not configured yet. Please check your Firebase environment settings.";
+  }
   if (errorCode === "permission-denied") {
     return "Access denied: You do not have permission to perform this action.";
   }

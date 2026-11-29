@@ -21,7 +21,7 @@ const testimonials = [
     languageTrack: "Spanish Fluency & DELE",
     avatar: "/images/tracks/spanish.jpg",
     quote:
-      "“In 8 weeks with Divine, I went from frozen textbook grammar to leading our entire Barcelona product summit in Spanish. Zero stumbling, zero English switches.”",
+      "“In 8 weeks with Divine, I went from frozen textbook grammar to leading our entire Barcelona product summit in Spanish—no stumbling, no switching back to English.”",
     outcomeBadge: "Madrid B2 Certified",
     metric1: "98.4%",
     metric1Label: "Fluency Benchmark",

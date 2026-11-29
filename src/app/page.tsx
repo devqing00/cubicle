@@ -1,30 +1,30 @@
-"use client";
-
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
+import FizensLoader from "@/components/motion/FizensLoader";
 import HeroSection from "@/components/sections/HeroSection";
-import DifferentiatorSection from "@/components/sections/DifferentiatorSection";
-import ParallaxStatementSection from "@/components/sections/ParallaxStatementSection";
-import HowItWorksSection from "@/components/sections/HowItWorksSection";
+import StatementSection from "@/components/sections/StatementSection";
+import FeaturesBentoSection from "@/components/sections/FeaturesBentoSection";
+import BenefitsSection from "@/components/sections/BenefitsSection";
+import MetricsTestimonialsSection from "@/components/sections/MetricsTestimonialsSection";
 import PricingSection from "@/components/sections/PricingSection";
-import PolicySection from "@/components/sections/PolicySection";
+import BriefingsSection from "@/components/sections/BriefingsSection";
+import FAQSection from "@/components/sections/FAQSection";
 import CTASection from "@/components/sections/CTASection";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 
 export default function Home() {
-  // Synchronized Lenis + GSAP ScrollTrigger ticker spine
-  useSmoothScroll();
-
   return (
     <>
+      <FizensLoader />
       <Navbar />
       <main>
         <HeroSection />
-        <DifferentiatorSection />
-        <ParallaxStatementSection />
-        <HowItWorksSection />
+        <StatementSection />
+        <FeaturesBentoSection />
+        <BenefitsSection />
+        <MetricsTestimonialsSection />
         <PricingSection />
-        <PolicySection />
+        <BriefingsSection />
+        <FAQSection />
         <CTASection />
       </main>
       <Footer />

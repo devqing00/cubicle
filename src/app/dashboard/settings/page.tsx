@@ -1,266 +1,467 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { db } from "@/lib/firebase";
+import { useSearchParams } from "next/navigation";
 import { doc, updateDoc } from "firebase/firestore";
-import HugeIcon from "@/components/ui/HugeIcon";
+import { db } from "@/lib/firebase";
+import { motion } from "motion/react";
+import {
+  Save,
+  Globe,
+  Video,
+  Bell,
+  User,
+  Sparkles,
+  CheckCircle2,
+} from "lucide-react";
 import { toast } from "sonner";
-import { getUserLocalTimeZone } from "@/lib/timezone";
 import PhoneInput from "@/components/ui/PhoneInput";
+import { getUserLocalTimeZone } from "@/lib/timezone";
+import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
+import { DEMO_STUDENT_USER, DEMO_TUTOR_USER } from "@/lib/dashboard-analytics";
+import type { UserData } from "@/lib/AuthContext";
 
-export default function SettingsPage() {
-  const { user, userData, loading } = useAuth();
+const TIMEZONES = [
+  "Africa/Lagos",
+  "Europe/London",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "America/New_York",
+  "America/Toronto",
+  "America/Chicago",
+  "Asia/Dubai",
+];
 
-  const [displayName, setDisplayName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [targetLanguage, setTargetLanguage] = useState("Spanish");
-  const [experienceLevel, setExperienceLevel] = useState("Beginner");
-  const [learningGoal, setLearningGoal] = useState("");
-  const [timeZone, setTimeZone] = useState("Africa/Lagos");
-  const [tutorMeetLink, setTutorMeetLink] = useState("");
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [whatsappNotifications, setWhatsappNotifications] = useState(true);
+type ProfileWithExtras = Partial<UserData> & {
+  meetLink?: string;
+  emailNotifications?: boolean;
+  whatsappNotifications?: boolean;
+};
+
+function SettingsForm({
+  activeProfile,
+  userUid,
+  isPreview,
+  isTutor,
+}: {
+  activeProfile: ProfileWithExtras | null;
+  userUid: string | null;
+  isPreview: boolean;
+  isTutor: boolean;
+}) {
+  const [displayName, setDisplayName] = useState(
+    () => activeProfile?.displayName || activeProfile?.fullName || ""
+  );
+  const [phone, setPhone] = useState(
+    () => activeProfile?.whatsapp || activeProfile?.phoneNumber || "+2348012345678"
+  );
+  const [targetLanguage, setTargetLanguage] = useState(
+    () => activeProfile?.targetLanguage || "French"
+  );
+  const [experienceLevel, setExperienceLevel] = useState(
+    () =>
+      activeProfile?.experienceLevel ||
+      activeProfile?.level ||
+      "Upper Intermediate (B2)"
+  );
+  const [learningGoal, setLearningGoal] = useState(
+    () =>
+      activeProfile?.learningGoal ||
+      "Achieve effortless boardroom fluency & pass DELF B2 oral defense."
+  );
+  const [timeZone, setTimeZone] = useState(
+    () => activeProfile?.timeZone || getUserLocalTimeZone() || "Africa/Lagos"
+  );
+  const [meetLink, setMeetLink] = useState(
+    () => activeProfile?.meetLink || "https://meet.google.com/cub-studio-main"
+  );
+  const [emailNotifications, setEmailNotifications] = useState(
+    () =>
+      typeof activeProfile?.emailNotifications === "boolean"
+        ? activeProfile.emailNotifications
+        : true
+  );
+  const [whatsappNotifications, setWhatsappNotifications] = useState(
+    () =>
+      typeof activeProfile?.whatsappNotifications === "boolean"
+        ? activeProfile.whatsappNotifications
+        : true
+  );
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (userData) {
-      setDisplayName(userData.displayName || userData.fullName || user?.displayName || "");
-      setPhoneNumber(userData.whatsapp || userData.whatsappNumber || userData.phoneNumber || "");
-      setTargetLanguage(userData.targetLanguage || "Spanish");
-      setExperienceLevel(userData.experienceLevel || userData.level || "Beginner (A1)");
-      setLearningGoal(userData.learningGoal || userData.learningGoals || "");
-      setTimeZone(userData.timeZone || getUserLocalTimeZone());
-      setTutorMeetLink(userData.meetLink || "");
-    }
-  }, [userData, user]);
-
-  if (loading) {
-    return (
-      <div className="min-h-[400px] flex items-center justify-center font-body text-text-secondary">
-        <div className="flex items-center gap-3">
-          <div className="w-6 h-6 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
-          <span>Loading your settings...</span>
-        </div>
-      </div>
-    );
-  }
-
-  const isTutor = userData?.role === "tutor";
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
 
+    if (isPreview) {
+      toast.success("Studio profile preferences updated");
+      return;
+    }
+
+    if (!userUid || !db) return;
     setSaving(true);
     try {
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
+      const payload: Record<string, unknown> = {
         displayName: displayName.trim(),
         fullName: displayName.trim(),
-        phoneNumber: phoneNumber.trim(),
-        whatsapp: phoneNumber.trim(),
-        whatsappNumber: phoneNumber.trim(),
-        targetLanguage,
-        experienceLevel,
-        level: experienceLevel,
-        learningGoal: learningGoal.trim(),
-        learningGoals: learningGoal.trim(),
+        phoneNumber: phone,
+        whatsapp: phone,
+        whatsappNumber: phone,
         timeZone,
-        meetLink: tutorMeetLink.trim(),
         emailNotifications,
         whatsappNotifications,
         updatedAt: new Date().toISOString(),
-      });
+      };
 
-      toast.success("Profile preferences saved successfully!");
-    } catch (err: unknown) {
-      console.error("Failed to update profile settings:", err);
-      const msg = err instanceof Error ? err.message : "Failed to update profile";
-      toast.error(msg);
+      if (isTutor) {
+        payload.meetLink = meetLink.trim();
+      } else {
+        payload.targetLanguage = targetLanguage;
+        payload.experienceLevel = experienceLevel;
+        payload.level = experienceLevel;
+        payload.learningGoal = learningGoal.trim();
+        payload.learningGoals = learningGoal.trim();
+      }
+
+      await updateDoc(doc(db, "users", userUid), payload);
+      toast.success("Settings saved cleanly!");
+    } catch {
+      toast.error("Failed to save profile settings.");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 font-body">
-      {/* Header */}
+    <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
       <div>
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold text-text-primary tracking-tight">
-          Profile Settings
-        </h1>
-        <p className="font-body text-xs sm:text-sm text-text-secondary mt-1">
-          Manage your personal details, language study track, contact information, and time zone.
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
+          Account
         </p>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+          Settings
+        </h1>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Personal Details Card */}
-        <div className="tactile-card p-6 sm:p-8 rounded-[28px] space-y-6">
-          <div className="flex items-center gap-3 border-b border-border-light pb-4">
-            <div className="w-10 h-10 rounded-2xl bg-accent-blue/10 text-accent-blue flex items-center justify-center">
-              <HugeIcon name="users" size={20} />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-base text-text-primary">Personal Information</h3>
-              <p className="text-xs text-text-secondary">Your identity across Cubicle sessions and chats.</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            <div>
-              <label className="block font-semibold text-text-primary mb-1.5">Full Name</label>
-              <input
-                type="text"
-                required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="e.g. Maria Gonzalez"
-                className="w-full px-4 py-3 rounded-2xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:border-accent-blue transition-colors"
-              />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Live Reactive Studio Identity Pass */}
+        <div className="lg:col-span-4 space-y-4">
+          <CubicleSpatialSurface
+            tone="midnight"
+            enableTilt
+            className="rounded-[26px] bg-[#060f26] border border-[#193064] p-6 text-white"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
+                {isTutor ? "Tutor Profile" : "Student Profile"}
+              </span>
+              <Sparkles className="w-4 h-4 text-[#7ab2ff]" />
             </div>
 
-            <div>
-              <label className="block font-semibold text-text-primary mb-1.5">Email Address (Auth ID)</label>
-              <input
-                type="email"
-                disabled
-                value={user?.email || ""}
-                className="w-full px-4 py-3 rounded-2xl border border-border-light bg-surface-muted/60 text-xs font-body text-text-subtle cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-text-primary mb-1.5">WhatsApp / Mobile Number</label>
-              <PhoneInput
-                id="settings-phone"
-                value={phoneNumber}
-                onChange={setPhoneNumber}
-              />
-              <p className="text-[10px] text-text-subtle mt-1">Used for optional lesson alerts and tutor contact.</p>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-text-primary mb-1.5">Preferred Time Zone</label>
-              <select
-                value={timeZone}
-                onChange={(e) => setTimeZone(e.target.value)}
-                className="w-full px-3.5 py-3 rounded-2xl border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-              >
-                <option value="Africa/Lagos">Africa/Lagos (WAT • UTC+1)</option>
-                <option value="Europe/London">Europe/London (GMT/BST • UTC+0/+1)</option>
-                <option value="Europe/Paris">Europe/Paris (CET • UTC+1)</option>
-                <option value="America/New_York">America/New_York (EST • UTC-5)</option>
-                <option value="America/Chicago">America/Chicago (CST • UTC-6)</option>
-                <option value="America/Los_Angeles">America/Los_Angeles (PST • UTC-8)</option>
-                <option value="Asia/Dubai">Asia/Dubai (GST • UTC+4)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Meeting Room Configuration (For Tutors) */}
-        {isTutor && (
-          <div className="tactile-card p-6 sm:p-8 rounded-[28px] space-y-6">
-            <div className="flex items-center gap-3 border-b border-border-light pb-4">
-              <div className="w-10 h-10 rounded-2xl bg-accent-blue/10 text-accent-blue flex items-center justify-center">
-                <HugeIcon name="video" size={20} />
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-[#2970ff] text-white font-heading text-xl font-bold flex items-center justify-center shrink-0">
+                {(displayName || "C").charAt(0).toUpperCase()}
               </div>
-              <div>
-                <h3 className="font-heading font-bold text-base text-text-primary">Virtual Classroom & Google Meet</h3>
-                <p className="text-xs text-text-secondary">Connected Cal.com API v2 automatically provisions real Google Meet rooms for every student session.</p>
-              </div>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="block font-semibold text-text-primary mb-1.5">Dedicated Google Meet Room URL (Optional Fallback)</label>
-                <input
-                  type="url"
-                  value={tutorMeetLink}
-                  onChange={(e) => setTutorMeetLink(e.target.value)}
-                  placeholder="https://meet.google.com/xxx-yyyy-zzz"
-                  className="w-full px-4 py-3 rounded-2xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:border-accent-blue transition-colors"
-                />
-                <p className="text-[10px] text-text-subtle mt-1.5">
-                  Leave blank to auto-generate unique Google Meet rooms via Cal.com, or paste your permanent personal Google Meet link.
+              <div className="min-w-0">
+                <h2 className="font-heading text-xl font-bold text-white truncate">
+                  {displayName || "Cubicle Member"}
+                </h2>
+                <p className="font-mono text-[11px] text-[#9cb6e2] truncate">
+                  {activeProfile?.email || "member@cubicle.studio"}
                 </p>
               </div>
             </div>
-          </div>
-        )}
 
-        {/* Learning Program Preferences (For Students) */}
-        {!isTutor && (
-          <div className="tactile-card p-6 sm:p-8 rounded-[28px] space-y-6">
-            <div className="flex items-center gap-3 border-b border-border-light pb-4">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center">
-                <HugeIcon name="sparkles" size={20} />
+            <div className="mt-6 pt-5 border-t border-white/10 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#8ba7d6]">Role</span>
+                <span className="font-mono font-semibold text-white uppercase">
+                  {isTutor ? "Lead Tutor" : "Private Student"}
+                </span>
               </div>
-              <div>
-                <h3 className="font-heading font-bold text-base text-text-primary">Learning Track & Goals</h3>
-                <p className="text-xs text-text-secondary">Customize your curriculum focus and proficiency level.</p>
+              {!isTutor && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ba7d6]">Active Track</span>
+                  <span className="font-semibold text-[#7ab2ff]">
+                    {targetLanguage}
+                  </span>
+                </div>
+              )}
+              {!isTutor && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8ba7d6]">CEFR Target</span>
+                  <span className="font-mono text-white">{experienceLevel}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-[#8ba7d6]">Timezone</span>
+                <span className="font-mono text-white">{timeZone}</span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-              <div>
-                <label className="block font-semibold text-text-primary mb-1.5">Target Language</label>
-                <select
-                  value={targetLanguage}
-                  onChange={(e) => setTargetLanguage(e.target.value)}
-                  className="w-full px-3.5 py-3 rounded-2xl border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-                >
-                  <option value="Spanish">Spanish (Español)</option>
-                  <option value="French">French (Français)</option>
-                  <option value="English">Business English</option>
-                  <option value="German">German (Deutsch)</option>
-                  <option value="Mandarin">Mandarin (中文)</option>
-                </select>
-              </div>
+            <div className="mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-[11px] text-[#9cb6e2]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>Changes reflect live across bookings &amp; reminders</span>
+            </div>
+          </CubicleSpatialSurface>
+        </div>
 
-              <div>
-                <label className="block font-semibold text-text-primary mb-1.5">Current Proficiency (CEFR)</label>
-                <select
-                  value={experienceLevel}
-                  onChange={(e) => setExperienceLevel(e.target.value)}
-                  className="w-full px-3.5 py-3 rounded-2xl border border-border-light bg-white text-xs font-semibold text-text-primary focus:border-accent-blue"
-                >
-                  <option value="Beginner">Beginner (A1 - Just starting)</option>
-                  <option value="Elementary">Elementary (A2 - Basic phrases)</option>
-                  <option value="Intermediate">Intermediate (B1 - Conversational)</option>
-                  <option value="Upper Intermediate">Upper Intermediate (B2 - Fluent)</option>
-                  <option value="Advanced">Advanced (C1-C2 - Mastery)</option>
-                </select>
-              </div>
+        {/* Right: Structured Settings Form */}
+        <form onSubmit={handleSave} className="lg:col-span-8 space-y-5">
+          {/* Personal Information */}
+          <div className="bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
+              <User className="w-4 h-4 text-[#0040c1]" />
+              <h3 className="font-heading text-base font-bold text-[#060f26]">
+                Personal Identity
+              </h3>
+            </div>
 
-              <div className="sm:col-span-2">
-                <label className="block font-semibold text-text-primary mb-1.5">Primary Learning Objective</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="settings-name"
+                  className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                >
+                  Display Name
+                </label>
                 <input
+                  id="settings-name"
                   type="text"
-                  value={learningGoal}
-                  onChange={(e) => setLearningGoal(e.target.value)}
-                  placeholder="e.g. Pass DELE B2 Exam for university admission or Prepare for medical residency in Spain"
-                  className="w-full px-4 py-3 rounded-2xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:border-accent-blue transition-colors"
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="settings-tz"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#060f26] mb-1.5"
+                >
+                  <Globe className="w-3.5 h-3.5 text-[#0040c1]" />
+                  <span>Local Timezone</span>
+                </label>
+                <select
+                  id="settings-tz"
+                  value={timeZone}
+                  onChange={(e) => setTimeZone(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] font-mono text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                >
+                  {Array.from(new Set([timeZone, ...TIMEZONES])).map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#060f26] mb-1.5">
+                WhatsApp Number
+              </label>
+              <PhoneInput value={phone} onChange={setPhone} />
+            </div>
+          </div>
+
+          {/* Role-Specific Section */}
+          {isTutor ? (
+            <div className="bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
+                <Video className="w-4 h-4 text-[#0040c1]" />
+                <h3 className="font-heading text-base font-bold text-[#060f26]">
+                  Default Virtual Classroom
+                </h3>
+              </div>
+              <div>
+                <label
+                  htmlFor="settings-meet"
+                  className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                >
+                  Fallback Google Meet URL
+                </label>
+                <input
+                  id="settings-meet"
+                  type="url"
+                  value={meetLink}
+                  onChange={(e) => setMeetLink(e.target.value)}
+                  placeholder="https://meet.google.com/..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] font-mono text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
                 />
               </div>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
+                <Sparkles className="w-4 h-4 text-[#0040c1]" />
+                <h3 className="font-heading text-base font-bold text-[#060f26]">
+                  Language Curriculum Track
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label
+                    htmlFor="settings-lang"
+                    className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                  >
+                    Primary Language
+                  </label>
+                  <select
+                    id="settings-lang"
+                    value={targetLanguage}
+                    onChange={(e) => setTargetLanguage(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                  >
+                    <option>French</option>
+                    <option>Spanish</option>
+                    <option>German</option>
+                    <option>English</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="settings-level"
+                    className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                  >
+                    Current CEFR Stage
+                  </label>
+                  <select
+                    id="settings-level"
+                    value={experienceLevel}
+                    onChange={(e) => setExperienceLevel(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
+                  >
+                    <option>Beginner (A1)</option>
+                    <option>Elementary (A2)</option>
+                    <option>Intermediate (B1)</option>
+                    <option>Upper Intermediate (B2)</option>
+                    <option>Advanced (C1)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="settings-goal"
+                  className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                >
+                  Learning Goals
+                </label>
+                <textarea
+                  id="settings-goal"
+                  rows={3}
+                  value={learningGoal}
+                  onChange={(e) => setLearningGoal(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                />
+              </div>
+            </div>
+          )}
 
-        {/* Save Bar */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="tactile-btn btn-tactile-primary px-8 py-3 rounded-full font-body text-xs font-semibold shadow-xs disabled:opacity-50 flex items-center gap-2"
-          >
-            <HugeIcon name="check" size={16} />
-            <span>{saving ? "Saving Changes..." : "Save Preferences"}</span>
-          </button>
-        </div>
-      </form>
+          {/* Notification Switches */}
+          <div className="bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
+              <Bell className="w-4 h-4 text-[#0040c1]" />
+              <h3 className="font-heading text-base font-bold text-[#060f26]">
+                Session Alerts &amp; Reminders
+              </h3>
+            </div>
+
+            {[
+              {
+                label: "Email confirmations & replay links",
+                desc: "Receive calendar invites and cloud recording notices via email.",
+                checked: emailNotifications,
+                onToggle: () => setEmailNotifications((v) => !v),
+              },
+              {
+                label: "WhatsApp 30-minute class reminders",
+                desc: "Quick pre-session room ping on WhatsApp before class starts.",
+                checked: whatsappNotifications,
+                onToggle: () => setWhatsappNotifications((v) => !v),
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between gap-4 py-1"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-[#060f26]">{item.label}</p>
+                  <p className="text-[11px] text-[#6d7f9c] mt-0.5">{item.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={item.checked}
+                  aria-label={item.label}
+                  onClick={item.onToggle}
+                  className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 cursor-pointer flex items-center ${
+                    item.checked
+                      ? "bg-[#0040c1] justify-end"
+                      : "bg-[#d5e0f2] justify-start"
+                  }`}
+                >
+                  <motion.span
+                    layout
+                    transition={{ type: "spring", stiffness: 500, damping: 32 }}
+                    className="w-5 h-5 rounded-full bg-white shadow-xs"
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? "Saving..." : "Save Settings"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
+  );
+}
+
+function SettingsPageInner() {
+  const { user, userData } = useAuth();
+  const searchParams = useSearchParams();
+  const previewParam = searchParams.get("preview");
+  const isPreview = !user && (previewParam === "student" || previewParam === "tutor");
+  const isTutor = userData ? userData.role === "tutor" : previewParam === "tutor";
+
+  const seedUser = isTutor ? DEMO_TUTOR_USER : DEMO_STUDENT_USER;
+  const activeProfile: ProfileWithExtras | null =
+    (userData as ProfileWithExtras | null) || (isPreview ? seedUser : null);
+
+  const formKey = `${activeProfile?.uid || "guest"}-${isTutor ? "tutor" : "student"}`;
+
+  return (
+    <SettingsForm
+      key={formKey}
+      activeProfile={activeProfile}
+      userUid={user?.uid || null}
+      isPreview={isPreview}
+      isTutor={isTutor}
+    />
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-24 flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-[#0040c1] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <SettingsPageInner />
+    </Suspense>
   );
 }

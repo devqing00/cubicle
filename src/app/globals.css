@@ -1,23 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  /* Colors */
+  /* Fizens Editorial Cobalt & Pure Canvas Tokens */
   --color-surface-white: #ffffff;
-  --color-surface-muted: #f3f4f6;
-  --color-surface-near-white: #f9fafb;
-  --color-text-primary: #111827;
-  --color-text-dark: #292929;
-  --color-text-secondary: #898989;
-  --color-text-tertiary: #374151;
-  --color-text-subtle: #9ca3af;
-  --color-border-subtle: #e1e2e3;
+  --color-surface-muted: #f4f7fc;
+  --color-surface-near-white: #fafafa;
+  --color-surface-ice: #eff4ff;
+  --color-surface-ice-strong: #d1e0ff;
+
+  --color-text-primary: #171717;
+  --color-text-dark: #0a0a0a;
+  --color-text-secondary: #52525b;
+  --color-text-tertiary: #3f3f46;
+  --color-text-subtle: #71717a;
+
+  --color-border-subtle: #e2e8f0;
   --color-border-light: #e5e7eb;
-  --color-action-primary: #000000;
-  --color-accent-cyan: var(--color-accent-blue);
-  --color-accent-amber: var(--color-accent-blue);
-  --color-accent-purple: var(--color-accent-blue);
-  
-  /* Fallbacks for existing variables mapped to minimalist theme */
+  --color-action-primary: #0040c1;
+  --color-accent-blue: #0040c1;
+  --color-accent-cobalt-bright: #2970ff;
+  --color-accent-cyan: #12ade7;
+  --color-accent-amber: #f59e0b;
+  --color-accent-purple: #0040c1;
+
+  /* Compatibility mappings for dashboard & auth routes */
   --color-surface-base: var(--color-surface-white);
   --color-oboe-black: var(--color-text-primary);
   --color-dark-charcoal: var(--color-text-primary);
@@ -27,68 +33,33 @@
   --color-cta-yellow: var(--color-text-primary);
   --color-placeholder-brown: var(--color-text-subtle);
   --color-pure-white: #ffffff;
-  --color-primary-dark-blue: var(--color-accent-blue);
-  --color-primary-light-blue: var(--color-accent-blue);
-  --color-highlight-blue: var(--color-surface-muted);
-  --color-highlight-green: var(--color-surface-muted);
+  --color-primary-dark-blue: #0040c1;
+  --color-primary-light-blue: #2970ff;
+  --color-highlight-blue: var(--color-surface-ice);
+  --color-highlight-green: #dff9e0;
   --color-chip-yellow: var(--color-surface-muted);
   --color-chip-blue: var(--color-accent-blue);
-  --color-chip-green: var(--color-surface-muted);
+  --color-chip-green: #dff9e0;
   --color-chip-orange: var(--color-surface-muted);
-  --color-chip-pink: var(--color-surface-muted);
+  --color-chip-pink: #ffdef3;
 
-  /* Spacing */
-  --spacing-space-1: 2px;
-  --spacing-space-2: 4px;
-  --spacing-space-3: 6px;
-  --spacing-space-4: 8px;
-  --spacing-space-5: 10px;
-  --spacing-space-6: 12px;
-  --spacing-space-7: 16px;
-  --spacing-space-8: 20px;
-  --spacing-space-9: 24px;
-  --spacing-space-10: 32px;
-  --spacing-space-11: 40px;
-  --spacing-space-12: 48px;
-  --spacing-space-13: 80px;
-  --spacing-space-14: 96px;
-  
+  /* Typography */
+  --font-heading: var(--font-jakarta), var(--font-freigeist), sans-serif;
+  --font-body: var(--font-dm-sans), var(--font-freigeist), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+  --font-signature: var(--font-jakarta), sans-serif;
 
-  /* Border Radius */
-  --radius-radius-xs: 2px;
-  --radius-radius-sm: 4px;
-  --radius-radius-md: 6px;
-  --radius-radius-lg: 7px;
-  --radius-radius-xl: 8px;
-  --radius-radius-2xl: 12px;
-  --radius-radius-3xl: 16px;
-  --radius-radius-pill: 100px;
-  --radius-radius-full: 9999px;
-  
-  /* Fallbacks for existing radius */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-pill: 100px;
-  --radius-jumbo: 16px;
-  --radius-4xl: 16px;
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-pill: 9999px;
 
-  /* Shadows */
-  --shadow-brutal: 0 4px 12px rgba(0, 0, 0, 0.05); /* Softened from brutalist */
-  --shadow-brutal-hover: 0 6px 16px rgba(0, 0, 0, 0.08); /* Softened */
-
-  /* Accent Blue */
-  --color-accent-blue: #0284c7;
-
-  /* Fonts */
-  --font-heading: var(--font-freigeist), sans-serif;
-  --font-body: var(--font-freigeist), sans-serif;
-  --font-signature: var(--font-freigeist), sans-serif;
-
-  /* Zero-Lag Physics & High-Velocity Deceleration Curves */
+  /* Motion Timing */
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-micro: 180ms;
-  --duration-transition: 280ms;
 }
 
 @layer base {
@@ -99,469 +70,429 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
-    background-color: var(--color-surface-near-white);
+    background-color: var(--color-surface-white);
     color: var(--color-text-primary);
     font-family: var(--font-body);
     font-size: 16px;
     font-weight: 400;
     line-height: 1.6;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  h1, h2 {
     font-family: var(--font-heading);
     color: var(--color-text-primary);
     line-height: 1.1;
-    font-weight: 600;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: var(--color-text-primary);
+    line-height: 1.22;
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
 
   a {
     color: inherit;
     text-decoration: none;
   }
-
-  p {
-    width: 100%;
-  }
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--color-surface-white); }
+::-webkit-scrollbar-track { background: #ffffff; }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border-subtle);
-  border-radius: 3px;
+  background: #d4d4d8;
+  border-radius: 9999px;
 }
 
-/* Focus ring */
-*:focus-visible {
-  outline: 2px solid var(--color-accent-blue);
+:where(a, button, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid #0040c1;
   outline-offset: 2px;
 }
 
-input:focus, textarea:focus, select:focus {
-  outline: none !important;
-  outline-offset: 0 !important;
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
-/* Hugeicons WebFont */
-.huff {
-  font-family: 'hugeicons' !important;
-  font-style: normal;
-  font-weight: normal;
-  font-variant: normal;
-  text-transform: none;
-  line-height: 1;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* Fizens Rolling Character Hover Effect (Pure GPU transform) */
+.fizens-roll-char {
   display: inline-block;
-  vertical-align: middle;
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.group:hover .fizens-roll-char,
+a:hover .fizens-roll-char,
+button:hover .fizens-roll-char {
+  transform: translate3d(0, -100%, 0);
+}
+
+/* Fizens Infinite Marquee Tracks (Pure GPU translate3d) */
+@keyframes fizensMarqueeLeft {
+  0% { transform: translate3d(0%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes fizensMarqueeRight {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0%, 0, 0); }
+}
+
+.fizens-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: fizensMarqueeLeft 38s linear infinite;
+  will-change: transform;
+}
+
+.fizens-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: fizensMarqueeRight 42s linear infinite;
+  will-change: transform;
+}
+
+.fizens-marquee-wrapper {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+.fizens-marquee-wrapper:hover .fizens-marquee-left,
+.fizens-marquee-wrapper:hover .fizens-marquee-right {
+  animation-play-state: paused;
+}
+
+.fizens-marquee-hero {
+  display: flex;
+  width: max-content;
+  animation: fizensMarqueeLeft 28s linear infinite;
+  will-change: transform;
+}
+
+/* Fizens organic mesh-masked architectural grid textures (selective pockets visible, never flat everywhere) */
+.fizens-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(0, 64, 193, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 64, 193, 0.065) 1px, transparent 1px);
+  background-size: 60px 60px;
+  -webkit-mask-image:
+    radial-gradient(ellipse 42% 38% at 18% 24%, rgba(0, 0, 0, 0.92) 0%, transparent 72%),
+    radial-gradient(ellipse 38% 36% at 84% 72%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
+    radial-gradient(ellipse 32% 30% at 54% 18%, rgba(0, 0, 0, 0.45) 0%, transparent 68%);
+  mask-image:
+    radial-gradient(ellipse 42% 38% at 18% 24%, rgba(0, 0, 0, 0.92) 0%, transparent 72%),
+    radial-gradient(ellipse 38% 36% at 84% 72%, rgba(0, 0, 0, 0.85) 0%, transparent 70%),
+    radial-gradient(ellipse 32% 30% at 54% 18%, rgba(0, 0, 0, 0.45) 0%, transparent 68%);
+}
+
+.fizens-ice-mesh-grid {
+  background-color: #d6e6ff;
+  background-image:
+    radial-gradient(ellipse 68% 62% at 16% 18%, rgba(205, 224, 255, 0.96) 0%, rgba(205, 224, 255, 0.72) 42%, rgba(205, 224, 255, 0) 76%),
+    radial-gradient(ellipse 64% 58% at 88% 84%, rgba(191, 215, 255, 0.98) 0%, rgba(191, 215, 255, 0.7) 44%, rgba(191, 215, 255, 0) 78%),
+    radial-gradient(ellipse 46% 42% at 54% 48%, rgba(235, 243, 255, 0.65) 0%, rgba(235, 243, 255, 0) 72%),
+    linear-gradient(to right, rgba(0, 64, 193, 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 64, 193, 0.13) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 52px 52px, 52px 52px;
+}
+
+.fizens-cobalt-grid-bg {
+  background-color: #0040c1;
+  background-image:
+    radial-gradient(ellipse 66% 58% at 12% 16%, rgba(5, 31, 112, 0.98) 0%, rgba(5, 31, 112, 0.76) 40%, rgba(5, 31, 112, 0) 74%),
+    radial-gradient(ellipse 64% 56% at 88% 84%, rgba(0, 58, 178, 0.98) 0%, rgba(0, 58, 178, 0.78) 42%, rgba(0, 58, 178, 0) 76%),
+    radial-gradient(ellipse 52% 44% at 48% 52%, rgba(42, 114, 255, 0.56) 0%, rgba(0, 64, 193, 0) 72%),
+    radial-gradient(ellipse 46% 40% at 86% 12%, rgba(0, 46, 148, 0.92) 0%, rgba(0, 46, 148, 0) 68%),
+    radial-gradient(ellipse 44% 42% at 16% 88%, rgba(24, 92, 238, 0.42) 0%, rgba(24, 92, 238, 0) 66%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.17) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.17) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+}
+
+/* Pure CSS GPU Cobalt Brand Preloader Curtain: unboxed logo blur-fade -> text blur-fade -> hold -> snappy lift */
+@keyframes fizensLoaderCurtain {
+  0%, 72% {
+    transform: translate3d(0, 0%, 0);
+    visibility: visible;
+  }
+  99% {
+    transform: translate3d(0, -100%, 0);
+    visibility: visible;
+  }
+  100% {
+    transform: translate3d(0, -100%, 0);
+    visibility: hidden;
+  }
+}
+
+@keyframes fizensLoaderLogo {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 8px, 0) scale(0.86);
+  }
+  90% {
+    opacity: 1;
+    filter: blur(0.01px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fizensLoaderText {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translate3d(-12px, 0, 0) scale(0.96);
+  }
+  90% {
+    opacity: 1;
+    filter: blur(0.01px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Fluid ambient micro-float for medallions & living UI mockups */
+@keyframes fizensFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -11px, 0);
+  }
+}
+
+@keyframes fizensFloatAlt {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+@keyframes fizensWavePulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(0.92);
+  }
+}
+
+.fizens-loader-curtain {
+  animation: fizensLoaderCurtain 1.92s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  will-change: transform;
+}
+
+.fizens-loader-logo {
+  animation: fizensLoaderLogo 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+  will-change: transform, opacity, filter;
+}
+
+.fizens-loader-text {
+  animation: fizensLoaderText 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
+  will-change: transform, opacity, filter;
+}
+
+.fizens-float-slow {
+  animation: fizensFloatSlow 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fizens-float-alt {
+  animation: fizensFloatAlt 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fizens-wave-idle {
+  animation: fizensWavePulse 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fizens-loader-curtain {
+    display: none !important;
+  }
+  .fizens-loader-logo,
+  .fizens-loader-text,
+  .fizens-roll-char,
+  .fizens-marquee-left,
+  .fizens-marquee-right,
+  .fizens-marquee-hero,
+  .fizens-float-slow,
+  .fizens-float-alt,
+  .fizens-wave-idle {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
 }
 
 /* =========================================================================
-   TACTILE BUTTON & CLICK MICRO-INTERACTION (From Qing Portfolio)
-   Hardware-accelerated press response, bevel rim highlights, and spring feedback
+   PRESERVED TACTILE & DASHBOARD UTILITIES (Auth & Dashboard compatibility)
    ========================================================================= */
-
-button:active > *:not(svg):not(img):not(.no-blur),
-button:active span,
-button:active p,
-[role="button"]:active > *:not(svg):not(img):not(.no-blur),
-[role="button"]:active span,
-[role="button"]:active p,
-.tactile-btn:active span,
-.btn-tactile-primary:active span,
-.btn-tactile-secondary:active span,
-.btn-tactile-dark:active span,
-.btn-tactile-whatsapp:active span,
-.btn-tactile-success:active span,
-.doron-btn-glow:active span,
-.doron-btn-white:active span {
-  opacity: 0.85;
-  transition: opacity 60ms ease;
-}
-
-button:not(:active) > *:not(svg):not(img):not(.no-blur),
-button:not(:active) span,
-button:not(:active) p,
-[role="button"]:not(:active) > *:not(svg):not(img):not(.no-blur),
-[role="button"]:not(:active) span,
-[role="button"]:not(:active) p,
-.tactile-btn:not(:active) span,
-.btn-tactile-primary:not(:active) span,
-.btn-tactile-secondary:not(:active) span,
-.btn-tactile-dark:not(:active) span,
-.btn-tactile-whatsapp:not(:active) span,
-.btn-tactile-success:not(:active) span,
-.doron-btn-glow:not(:active) span,
-.doron-btn-white:not(:active) span {
-  opacity: 1;
-  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Base Tactile Click Behavior */
 .tactile-btn {
   position: relative;
   user-select: none;
-  -webkit-user-select: none;
   cursor: pointer;
   will-change: transform;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tactile-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
-/* Primary Tactile Button (Cubicle Azure / Accent Blue with dual-layer bevel) */
 .btn-tactile-primary,
 .doron-btn-glow {
-  position: relative;
-  user-select: none;
-  cursor: pointer;
-  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 45%, #0369a1 75%, #0284c7 100%);
-  border: 1px solid rgba(186, 230, 253, 0.55);
+  background: #0040c1;
+  border: 1px solid #0040c1;
   color: #ffffff;
-  box-shadow:
-    0 0 20px rgba(2, 132, 199, 0.32),
-    0 2px 10px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 10px rgba(0, 64, 193, 0.22);
 }
 
 .btn-tactile-primary:hover,
 .doron-btn-glow:hover {
-  background: linear-gradient(180deg, #0284c7 0%, #0369a1 45%, #075985 75%, #0369a1 100%) !important;
-  border-color: rgba(125, 211, 252, 0.7) !important;
+  background: #003399 !important;
+  border-color: #003399 !important;
   color: #ffffff !important;
-  box-shadow:
-    0 0 24px rgba(2, 132, 199, 0.45),
-    0 3px 12px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+  box-shadow: 0 6px 20px rgba(0, 64, 193, 0.32) !important;
 }
 
-/* Secondary Tactile Button (Slate / Metallic light with crisp top rim) */
 .btn-tactile-secondary,
 .doron-btn-white {
-  position: relative;
-  user-select: none;
-  cursor: pointer;
-  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 45%, #e2e8f0 75%, #f1f5f9 100%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  color: #0f172a;
-  box-shadow:
-    0 0 16px rgba(226, 232, 240, 0.4),
-    0 2px 8px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #eff4ff;
+  border: 1px solid #d1e0ff;
+  color: #0040c1;
 }
 
 .btn-tactile-secondary:hover,
 .doron-btn-white:hover {
-  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 45%, #cbd5e1 75%, #e2e8f0 100%) !important;
-  border-color: rgba(255, 255, 255, 1) !important;
-  color: #0f172a !important;
-  box-shadow:
-    0 0 20px rgba(203, 213, 225, 0.5),
-    0 3px 10px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15) !important;
+  background: #e1ebff !important;
+  border-color: #b4cbff !important;
+  color: #003399 !important;
 }
 
-/* Dark Tactile Button (Deep charcoal hardware finish) */
 .btn-tactile-dark {
-  position: relative;
-  user-select: none;
-  cursor: pointer;
-  background: linear-gradient(180deg, #262626 0%, #171717 45%, #0a0a0a 75%, #171717 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #171717;
+  border: 1px solid #171717;
   color: #ffffff;
-  box-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.5);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-tactile-dark:hover {
-  background: linear-gradient(180deg, #333333 0%, #222222 45%, #111111 75%, #222222 100%) !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
+  background: #0040c1 !important;
+  border-color: #0040c1 !important;
   color: #ffffff !important;
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6) !important;
 }
 
-/* Danger Tactile Button (Crimson hardware finish) */
 .btn-tactile-danger {
-  position: relative;
-  user-select: none;
-  cursor: pointer;
-  background: linear-gradient(180deg, #ef4444 0%, #dc2626 45%, #b91c1c 75%, #dc2626 100%);
-  border: 1px solid rgba(254, 202, 202, 0.45);
+  background: #dc2626;
+  border: 1px solid #dc2626;
   color: #ffffff;
-  box-shadow:
-    0 0 16px rgba(220, 38, 38, 0.35),
-    0 2px 10px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-tactile-danger:hover {
-  background: linear-gradient(180deg, #dc2626 0%, #b91c1c 45%, #991b1b 75%, #b91c1c 100%) !important;
-  border-color: rgba(254, 202, 202, 0.6) !important;
-  color: #ffffff !important;
-  box-shadow:
-    0 0 20px rgba(220, 38, 38, 0.45),
-    0 3px 12px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35) !important;
+  background: #b91c1c !important;
 }
 
-/* WhatsApp / Emerald Tactile Button (Tactile Hardware Finish) */
 .btn-tactile-whatsapp,
 .btn-tactile-success {
-  position: relative;
-  user-select: none;
-  cursor: pointer;
-  background: linear-gradient(180deg, #2fe574 0%, #25d366 45%, #128c7e 80%, #16a34a 100%);
-  border: 1px solid rgba(187, 247, 208, 0.65);
+  background: #16a34a;
+  border: 1px solid #15803d;
   color: #ffffff;
-  box-shadow:
-    0 0 20px rgba(37, 211, 102, 0.32),
-    0 2px 10px rgba(0, 0, 0, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-tactile-whatsapp:hover,
 .btn-tactile-success:hover {
-  background: linear-gradient(180deg, #25d366 0%, #16a34a 45%, #0f766e 80%, #15803d 100%) !important;
-  border-color: rgba(187, 247, 208, 0.85) !important;
-  color: #ffffff !important;
-  box-shadow:
-    0 0 24px rgba(37, 211, 102, 0.48),
-    0 3px 12px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+  background: #15803d !important;
 }
 
-/* =========================================================================
-   TACTILE CARDS & SECTIONS (Hardware Bevels, Rim Highlights & Multi-layer Depth)
-   ========================================================================= */
-
-/* Light Tactile Card: Used for feature cards, bento cards, pricing, reviews */
 .tactile-card {
   background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.03),
-    0 8px 24px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+  border: 1px solid #e5e7eb;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tactile-card:hover {
-  border-color: rgba(2, 132, 199, 0.35);
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.05),
-    0 16px 36px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
 }
 
-/* Dark Tactile Card: Used for highlighted plans, dark panels */
 .tactile-card-dark {
-  background: linear-gradient(180deg, #181e28 0%, #11151c 45%, #0b0e14 75%, #11151c 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.35),
-    0 16px 40px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
 }
 
-.tactile-card-dark:hover {
-  border-color: rgba(56, 189, 248, 0.5);
-  box-shadow:
-    0 6px 24px rgba(0, 0, 0, 0.45),
-    0 20px 48px rgba(2, 132, 199, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
-}
-
-/* Tactile Interactive Card: Clickable cards (tiers, options, slots) */
 .tactile-card-interactive {
   cursor: pointer;
   user-select: none;
-  -webkit-user-select: none;
   will-change: transform;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tactile-card-interactive:active {
   transform: scale(0.985);
 }
 
-/* Tactile Section Container: For large bounded hero containers, CTA containers */
-.tactile-section-container {
-  position: relative;
-  box-shadow:
-    0 12px 36px rgba(0, 0, 0, 0.08),
-    0 32px 64px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08);
-}
-
 .tactile-section-container-dark {
-  position: relative;
-  background: linear-gradient(180deg, #181e28 0%, #11151c 45%, #0b0e14 75%, #11151c 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.4),
-    0 40px 90px rgba(2, 132, 199, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.8);
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-@keyframes progressCycle {
-  0% {
-    width: 0%;
-  }
-  100% {
-    width: 100%;
-  }
-}
-
-@keyframes conicSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* Zero-Lag Hardware-Accelerated Metallic Dark Silver Glowing Animated Border */
-.glow-border-wrapper {
-  position: relative;
-  border-radius: 36px;
-  padding: 1.75px;
-  overflow: hidden;
-  display: inline-block;
-  will-change: transform;
-  box-shadow:
-    0 0 25px rgba(148, 163, 184, 0.18), /* Subtle Gunmetal Sheen */
-    0 0 45px rgba(30, 41, 59, 0.4),      /* Deep Titanium Rim */
-    0 30px 70px rgba(0, 0, 0, 0.95);
-}
-
-.glow-border-wrapper::before {
-  content: "";
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    #1e293b 40deg,  /* Deep Gunmetal Slate */
-    #475569 80deg,  /* Brushed Dark Titanium */
-    #94a3b8 115deg, /* Metallic Silver Highlight */
-    #cbd5e1 135deg, /* Specular Chrome Flash */
-    #64748b 165deg, /* Polished Tungsten */
-    #334155 210deg, /* Dark Graphite */
-    #1e293b 250deg, /* Gunmetal Base */
-    transparent 310deg,
-    transparent 360deg
-  );
-  animation: conicSpin 4.5s linear infinite;
-  will-change: transform;
-}
-
-.glow-border-inner {
-  position: relative;
-  z-index: 1;
-  background: linear-gradient(180deg, #121927 0%, #0a0f18 45%, #05080e 100%);
-  border-radius: 32.5px;
-}
-
-/* Keyframes for Motion Animations */
-@keyframes eqWave {
-  0% {
-    height: 4px;
-  }
-  100% {
-    height: 20px;
-  }
-}
-
-@keyframes aeBubblePop {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.94);
-  }
-  65% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.03);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0px) scale(1);
-  }
-}
-
-/* =========================================================================
-   SWISS EDITORIAL & ZERO-LAG GPU COMPOSITE STYLING (FUEL INSPIRATION)
-   ========================================================================= */
-
-/* Zero-lag composite hover & focus interactions */
 .swiss-lift {
   will-change: transform;
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .swiss-lift:hover {
   transform: translate3d(0, -3px, 0);
 }
 
-.swiss-lift:active {
-  transform: translate3d(0, 0, 0) scale(0.985);
-}
-
-/* Subtle image frame zoom without layout reflows */
-.swiss-frame {
-  overflow: hidden;
-  position: relative;
-}
-
-.swiss-frame img {
-  will-change: transform;
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.swiss-frame:hover img {
-  transform: scale(1.025);
-}
-
-/* Architectural Underline Link */
 .swiss-link {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-  text-decoration: none;
-  font-size: 13px;
+  gap: 0.4rem;
+  font-weight: 500;
+  font-size: 14px;
   color: var(--color-text-primary);
   transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -574,7 +505,7 @@ button:not(:active) p,
   width: 100%;
   height: 1px;
   background-color: currentColor;
-  transform: scaleX(0.7);
+  transform: scaleX(0.65);
   transform-origin: left;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -583,24 +514,10 @@ button:not(:active) p,
   transform: scaleX(1);
 }
 
-/* Swiss Interactive Catalog Row */
-.swiss-catalog-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 1.25rem 1rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-
-.swiss-catalog-row:hover {
-  background-color: rgba(2, 132, 199, 0.04);
-  transform: translate3d(4px, 0, 0);
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
-
-
-
-

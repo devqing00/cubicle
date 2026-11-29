@@ -1,65 +1,112 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { collection, query, where, onSnapshot, orderBy, doc, updateDoc } from "firebase/firestore";
+import { useSearchParams } from "next/navigation";
+import {
+  collection,
+  query,
+  where,
+  onSnapshot,
+  doc,
+  updateDoc,
+  orderBy,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import HugeIcon from "@/components/ui/HugeIcon";
-import ConfirmationModal from "@/components/ui/ConfirmationModal";
-import { toast } from "sonner";
 import Link from "next/link";
-import { formatDualTime } from "@/lib/timezone";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Calendar,
+  Clock,
+  Video,
+  Plus,
+  RefreshCw,
+  X,
+  CheckCircle2,
+  Ban,
+  CreditCard,
+  Copy,
+  SlidersHorizontal,
+  ArrowUpRight,
+  Lock,
+} from "lucide-react";
+import { toast } from "sonner";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { sendAppNotification } from "@/lib/notifications";
-
-function formatYMD(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+import { formatDualTime } from "@/lib/timezone";
+import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
+import {
+  createDemoStudentBookings,
+  createDemoTutorBookings,
+  formatTierLabel,
+  getBookingPriceNgn,
+  formatNairaFull,
+} from "@/lib/dashboard-analytics";
 
 interface Booking {
   id: string;
   studentId: string;
   studentName?: string;
+  studentEmail?: string;
   reference: string;
   tier: string;
+  status: string;
   scheduledDate?: string;
   scheduledTime?: string;
   formattedSchedule?: string;
-  status: string;
-  createdAt: string;
   meetLink?: string;
   meetingCode?: string;
-  videoCallUrl?: string;
+  topic?: string;
+  createdAt: string;
 }
 
-export default function SchedulePage() {
-  const { userData, user, loading: authLoading } = useAuth();
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+type StatusFilter = "all" | "upcoming" | "pending_payment" | "completed" | "cancelled";
 
-  // Reschedule Modal State
+function SchedulePageInner() {
+  const { user, userData } = useAuth();
+  const searchParams = useSearchParams();
+  const previewParam = searchParams.get("preview");
+  const isPreview = !user && (previewParam === "student" || previewParam === "tutor");
+  const isTutor = userData ? userData.role === "tutor" : previewParam === "tutor";
+  const previewQuery = isPreview ? `?preview=${previewParam}` : "";
+
+  const [bookings, setBookings] = useState<Booking[]>(() => {
+    if (!isPreview) return [];
+    return (isTutor ? createDemoTutorBookings() : createDemoStudentBookings()).map((b) => ({
+      ...b,
+      scheduledDate:
+        b.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(b.scheduledDate)
+          ? b.scheduledDate
+          : undefined,
+    }));
+  });
+  const [loading, setLoading] = useState(!isPreview);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [processingId, setProcessingId] = useState<string | null>(null);
+
+  // Student Reschedule Modal
   const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
   const [newDate, setNewDate] = useState("");
   const [newTime, setNewTime] = useState("10:00");
-  const [rescheduling, setRescheduling] = useState(false);
+  const [savingReschedule, setSavingReschedule] = useState(false);
 
-  // Manual Booking Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalType, setModalType] = useState<"booking" | "block">("booking");
-  const [modalData, setModalData] = useState({ date: "", time: "", studentEmail: "", tier: "standard", reason: "" });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Tutor Manual Booking / Block Modal
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [manualType, setManualType] = useState<"booking" | "block">("booking");
+  const [manualDate, setManualDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [manualTime, setManualTime] = useState("14:00");
+  const [manualEmail, setManualEmail] = useState("");
+  const [manualTier, setManualTier] = useState("standard");
+  const [manualReason, setManualReason] = useState("");
+  const [savingManual, setSavingManual] = useState(false);
 
   // Confirmation Modal State
-  const [confirmModalData, setConfirmModalData] = useState<{
+  const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
     description: string;
     confirmText: string;
     variant: "danger" | "primary" | "warning";
-    iconName: "alert" | "shield" | "sparkles";
     onConfirm: () => void;
   }>({
     isOpen: false,
@@ -67,748 +114,945 @@ export default function SchedulePage() {
     description: "",
     confirmText: "Confirm",
     variant: "primary",
-    iconName: "alert",
     onConfirm: () => {},
   });
 
-  const handleManualBooking = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  useEffect(() => {
+    if (isPreview || !userData?.uid || !db) return;
+
+    const q = isTutor
+      ? query(collection(db, "bookings"), orderBy("createdAt", "desc"))
+      : query(collection(db, "bookings"), where("studentId", "==", userData.uid));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        })) as Booking[];
+        list.sort(
+          (a, b) =>
+            new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        setBookings(list);
+        setLoading(false);
+      },
+      (err) => {
+        console.error("Error fetching schedule:", err);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [userData?.uid, isTutor, isPreview]);
+
+  const counts = useMemo(() => {
+    const upcoming = bookings.filter(
+      (b) => b.status === "confirmed" || b.status === "paid"
+    ).length;
+    const pending = bookings.filter((b) => b.status === "pending_payment").length;
+    const completed = bookings.filter((b) => b.status === "completed").length;
+    const cancelled = bookings.filter((b) => b.status === "cancelled").length;
+    return { all: bookings.length, upcoming, pending, completed, cancelled };
+  }, [bookings]);
+
+  // Visual 7-day cadence density bars computed from bookings
+  const dayDensity = useMemo(() => {
+    const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const bucketCounts = [0, 0, 0, 0, 0, 0, 0];
+
+    for (const b of bookings) {
+      if (b.status === "cancelled") continue;
+      const d = new Date(b.scheduledDate || b.createdAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const idx = (d.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+      bucketCounts[idx] += 1;
+    }
+
+    const max = Math.max(1, ...bucketCounts);
+    return labels.map((label, i) => ({
+      label,
+      count: bucketCounts[i],
+      pct: Math.round((bucketCounts[i] / max) * 100),
+    }));
+  }, [bookings]);
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      if (statusFilter === "all") return true;
+      if (statusFilter === "upcoming") {
+        return b.status === "confirmed" || b.status === "paid";
+      }
+      return b.status === statusFilter;
+    });
+  }, [bookings, statusFilter]);
+
+  const handlePayNow = async (booking: Booking) => {
+    if (isPreview) {
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === booking.id
+            ? {
+                ...b,
+                status: "paid",
+                meetLink: b.meetLink || "https://meet.google.com/cub-paid-live",
+              }
+            : b
+        )
+      );
+      toast.success(`Payment verified for ${booking.reference}`);
+      return;
+    }
+
+    setProcessingId(booking.id);
     try {
-      await fetch(`/api/tutor/bookings/manual`, {
+      let res = await fetch("/api/bachs/initialize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: modalType, ...modalData })
+        body: JSON.stringify({ bookingId: booking.id }),
       });
-      toast.success(modalType === "booking" ? "Manual booking created!" : "Time block added successfully!");
-      setIsModalOpen(false);
-      setModalData({ date: "", time: "", studentEmail: "", tier: "standard", reason: "" });
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to create entry.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const executeStatusUpdate = async (id: string, newStatus: string) => {
-    setActionLoading(id);
-    try {
-      const isTutor = userData?.role === "tutor";
-      let res: Response;
-
-      if (newStatus === "cancelled" && !isTutor) {
-        // Student cancelling their own booking via student cancellation API
-        res = await fetch(`/api/student/bookings/${id}/cancel`, {
-          method: "DELETE",
-        });
-      } else {
-        // Tutor status update
-        res = await fetch(`/api/tutor/bookings/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: newStatus })
-        });
-      }
 
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to update status");
+        res = await fetch("/api/paystack/initialize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bookingId: booking.id }),
+        });
       }
 
-      toast.success(`Booking ${newStatus} successfully!`);
-      setConfirmModalData(prev => ({ ...prev, isOpen: false }));
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error?.message || "An error occurred while updating the booking.");
+      const data = await res.json();
+      if (data.authorization_url) {
+        window.location.href = data.authorization_url;
+      } else {
+        toast.error(data.error || "Unable to launch payment checkout.");
+      }
+    } catch {
+      toast.error("Failed to initialize payment gateway.");
     } finally {
-      setActionLoading(null);
+      setProcessingId(null);
     }
   };
 
-  const handleOpenReschedule = (booking: Booking) => {
-    // Check 24-hour policy
-    const sessionTimeStr = booking.scheduledDate
-      ? `${booking.scheduledDate}T${booking.scheduledTime || "10:00"}:00`
-      : booking.createdAt;
-    const sessionTime = new Date(sessionTimeStr).getTime();
-    const hoursLeft = (sessionTime - Date.now()) / (1000 * 60 * 60);
+  const handleStudentCancel = (booking: Booking) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: "Cancel this session?",
+      description: `Reference ${booking.reference} will be cancelled and removed from your active schedule.`,
+      confirmText: "Cancel Session",
+      variant: "danger",
+      onConfirm: async () => {
+        setConfirmDialog((p) => ({ ...p, isOpen: false }));
+        if (isPreview) {
+          setBookings((prev) =>
+            prev.map((b) =>
+              b.id === booking.id ? { ...b, status: "cancelled" } : b
+            )
+          );
+          toast.success("Session cancelled");
+          return;
+        }
+        setProcessingId(booking.id);
+        try {
+          const res = await fetch(`/api/student/bookings/${booking.id}/cancel`, {
+            method: "DELETE",
+          });
+          if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.error || "Failed to cancel session");
+          }
+          toast.success("Session cancelled successfully.");
+        } catch (err: unknown) {
+          toast.error(err instanceof Error ? err.message : "Cancel failed");
+        } finally {
+          setProcessingId(null);
+        }
+      },
+    });
+  };
 
-    if (hoursLeft < 24) {
-      toast.error(
-        "Notice: Changes within 24 hours cannot be self-rescheduled. Please contact your instructor directly via In-App Chat or WhatsApp.",
-        { duration: 6000 }
+  const handleTutorStatusChange = async (
+    booking: Booking,
+    newStatus: "completed" | "confirmed" | "cancelled"
+  ) => {
+    if (isPreview) {
+      setBookings((prev) =>
+        prev.map((b) => (b.id === booking.id ? { ...b, status: newStatus } : b))
+      );
+      toast.success(`Updated ${booking.reference} to ${newStatus}`);
+      return;
+    }
+
+    setProcessingId(booking.id);
+    try {
+      const res = await fetch(`/api/tutor/bookings/${booking.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      toast.success(`Session marked ${newStatus}`);
+    } catch {
+      toast.error("Could not update session status.");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleSaveReschedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rescheduleBooking || !newDate || !newTime) return;
+
+    const formatted = `${new Date(`${newDate}T${newTime}:00`).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    })} · ${newTime} WAT`;
+
+    if (isPreview) {
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === rescheduleBooking.id
+            ? {
+                ...b,
+                scheduledDate: newDate,
+                scheduledTime: newTime,
+                formattedSchedule: formatted,
+              }
+            : b
+        )
+      );
+      setRescheduleBooking(null);
+      toast.success(`Rescheduled to ${formatted}`);
+      return;
+    }
+
+    setSavingReschedule(true);
+    try {
+      await updateDoc(doc(db, "bookings", rescheduleBooking.id), {
+        scheduledDate: newDate,
+        scheduledTime: newTime,
+        formattedSchedule: formatted,
+        rescheduledAt: new Date().toISOString(),
+      });
+      await sendAppNotification({
+        userId: "tutor_cubicle",
+        title: "Session Rescheduled",
+        message: `${userData?.displayName || "A student"} moved ${rescheduleBooking.reference} to ${formatted}.`,
+        type: "booking",
+        link: "/dashboard/schedule",
+      });
+      toast.success("Session rescheduled!");
+      setRescheduleBooking(null);
+    } catch {
+      toast.error("Unable to reschedule session.");
+    } finally {
+      setSavingReschedule(false);
+    }
+  };
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualDate || !manualTime) return;
+
+    if (isPreview) {
+      const created: Booking = {
+        id: `manual-${Date.now()}`,
+        studentId: manualType === "block" ? "blocked" : "manual-student",
+        studentName:
+          manualType === "block"
+            ? manualReason || "Personal Hold"
+            : manualEmail || "Walk-in Student",
+        reference: `CUB-M${Math.floor(100 + Math.random() * 899)}`,
+        tier: manualType === "block" ? "block" : manualTier,
+        status: "confirmed",
+        scheduledDate: manualDate,
+        scheduledTime: manualTime,
+        formattedSchedule: `${manualDate} · ${manualTime} WAT`,
+        meetLink:
+          manualType === "block" ? undefined : "https://meet.google.com/cub-man-live",
+        createdAt: new Date().toISOString(),
+      };
+      setBookings((prev) => [created, ...prev]);
+      setShowManualModal(false);
+      setManualEmail("");
+      setManualReason("");
+      toast.success(
+        manualType === "block" ? "Time slot blocked" : "Manual session scheduled"
       );
       return;
     }
 
-    setRescheduleBooking(booking);
-    setNewDate(booking.scheduledDate || formatYMD(new Date(Date.now() + 86400000 * 2)));
-    setNewTime(booking.scheduledTime || "10:00");
-  };
-
-  const handleRescheduleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!rescheduleBooking || !newDate || !newTime) return;
-
-    setRescheduling(true);
+    setSavingManual(true);
     try {
-      const formattedSchedule = `${newDate} at ${newTime}`;
-      const bookingRef = doc(db, "bookings", rescheduleBooking.id);
-
-      await updateDoc(bookingRef, {
-        scheduledDate: newDate,
-        scheduledTime: newTime,
-        formattedSchedule,
-        rescheduledAt: new Date().toISOString(),
+      const res = await fetch("/api/tutor/bookings/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: manualType,
+          date: manualDate,
+          time: manualTime,
+          studentEmail: manualEmail,
+          tier: manualTier,
+          reason: manualReason,
+        }),
       });
-
-      // Dispatch real-time notification to instructor
-      await sendAppNotification({
-        userId: "tutor_cubicle",
-        title: `Session Rescheduled: ${rescheduleBooking.studentName || "Student"}`,
-        message: `${rescheduleBooking.studentName || "Student"} rescheduled their ${rescheduleBooking.tier} lesson (Ref: ${rescheduleBooking.reference}) to ${formattedSchedule}.`,
-        type: "booking",
-        link: "/dashboard/schedule",
-      });
-
-      toast.success(`Lesson successfully rescheduled for ${formattedSchedule}!`);
-      setRescheduleBooking(null);
-    } catch (err) {
-      console.error("Failed to reschedule:", err);
-      toast.error("Failed to reschedule lesson. Please try again.");
-    } finally {
-      setRescheduling(false);
-    }
-  };
-
-  const promptStatusUpdate = (id: string, newStatus: string, reference: string) => {
-    if (newStatus === "cancelled") {
-      setConfirmModalData({
-        isOpen: true,
-        title: "Cancel / Decline Booking?",
-        description: `Are you sure you want to cancel this booking (Ref: ${reference})? Under our 24-hour policy, this time slot will be reopened.`,
-        confirmText: "Cancel Booking",
-        variant: "danger",
-        iconName: "alert",
-        onConfirm: () => executeStatusUpdate(id, "cancelled"),
-      });
-    } else if (newStatus === "completed") {
-      setConfirmModalData({
-        isOpen: true,
-        title: "Mark Lesson Completed?",
-        description: "Marking this session as completed will update your tutor metrics and trigger post-lesson feedback delivery to the student.",
-        confirmText: "Mark Completed",
-        variant: "primary",
-        iconName: "sparkles",
-        onConfirm: () => executeStatusUpdate(id, "completed"),
-      });
-    } else {
-      executeStatusUpdate(id, newStatus);
-    }
-  };
-
-  useEffect(() => {
-    if (!userData) return;
-
-    let q;
-    if (userData.role === "tutor") {
-      q = query(collection(db, "bookings"), orderBy("createdAt", "desc"));
-    } else {
-      q = query(
-        collection(db, "bookings"),
-        where("studentId", "==", userData.uid)
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save entry");
+      toast.success(
+        manualType === "block"
+          ? "Slot blocked on calendar!"
+          : "Manual session created!"
       );
+      setShowManualModal(false);
+      setManualEmail("");
+      setManualReason("");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save manual slot");
+    } finally {
+      setSavingManual(false);
     }
+  };
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedBookings = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as Booking[];
-      
-      // Sort client-side
-      fetchedBookings.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const statusMeta = (status: string) => {
+    switch (status) {
+      case "confirmed":
+      case "paid":
+        return { label: "Confirmed", dot: "bg-[#0040c1]", text: "text-[#0040c1]" };
+      case "pending_payment":
+        return { label: "Payment Due", dot: "bg-amber-500", text: "text-amber-700" };
+      case "completed":
+        return { label: "Completed", dot: "bg-emerald-600", text: "text-emerald-700" };
+      case "cancelled":
+        return { label: "Cancelled", dot: "bg-rose-500", text: "text-rose-600" };
+      default:
+        return { label: status.replace("_", " "), dot: "bg-slate-400", text: "text-slate-600" };
+    }
+  };
 
-      setBookings(fetchedBookings);
-      setLoading(false);
-    });
+  return (
+    <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
+      {/* Architectural Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
+            {isTutor ? "Teaching Schedule" : "Your Schedule"}
+          </p>
+          <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+            Session Schedule
+          </h1>
+        </div>
 
-    return () => unsubscribe();
-  }, [userData]);
-
-  if (authLoading) {
-    return (
-      <div className="min-h-[300px] flex items-center justify-center font-body text-text-secondary">
-        <div className="flex items-center gap-3">
-          <div className="w-6 h-6 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
-          <span>Loading schedule...</span>
+        <div className="flex items-center gap-2.5">
+          {isTutor ? (
+            <button
+              type="button"
+              onClick={() => setShowManualModal(true)}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Manual Session / Block</span>
+            </button>
+          ) : (
+            <Link
+              href={`/dashboard/book${previewQuery}`}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Book New Session</span>
+            </Link>
+          )}
         </div>
       </div>
-    );
-  }
 
-  const upcomingLessons = bookings.filter(l => l.status === "confirmed" || l.status === "paid");
-  const pendingDrafts = bookings.filter(l => l.status === "pending_payment");
-
-  if (userData?.role === "tutor") {
-    return (
-      <div className="w-full">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-border-light">
-          <div>
-            <h1 className="font-heading text-3xl md:text-4xl font-bold text-text-primary">Master Schedule</h1>
-            <p className="font-body text-xs md:text-sm text-text-secondary mt-1">View upcoming sessions and manage student availability.</p>
-          </div>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="tactile-btn btn-tactile-dark px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2"
-          >
-            <HugeIcon name="sparkles" size={14} className="text-accent-blue" />
-            <span>+ Create Booking</span>
-          </button>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Upcoming Schedule */}
-          <div>
-            <h2 className="font-heading text-xl font-bold text-text-primary mb-4">Confirmed Sessions</h2>
-            <div className="tactile-card p-6 rounded-[24px] min-h-[350px] flex flex-col justify-start">
-              {loading ? (
-                <div className="my-auto flex flex-col items-center gap-3">
-                  <div className="w-8 h-8 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : upcomingLessons.length === 0 ? (
-                <div className="my-auto text-center py-10">
-                  <HugeIcon name="calendar" size={32} className="text-text-subtle mx-auto mb-3" />
-                  <h3 className="font-heading text-lg font-bold text-text-primary mb-1">No classes scheduled</h3>
-                  <p className="font-body text-xs text-text-secondary">You have no upcoming sessions right now.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3 w-full">
-                  {upcomingLessons.map((lesson) => (
-                    <div key={lesson.id} className="bg-surface-near-white p-4 rounded-2xl border border-border-light flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 bg-white rounded-xl border border-border-light flex items-center justify-center text-accent-blue shrink-0">
-                          <HugeIcon name="calendar" size={18} />
-                        </div>
-                        <div>
-                          <h4 className="font-heading font-bold text-xs text-text-primary capitalize">{lesson.tier} Tier</h4>
-                          <p className="font-body text-[11px] text-text-secondary">
-                            {new Date(lesson.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {lesson.videoCallUrl ? (
-                          <a 
-                            href={lesson.videoCallUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tactile-btn btn-tactile-primary px-3.5 py-1.5 rounded-full text-xs font-semibold"
-                          >
-                            Join Call
-                          </a>
-                        ) : (
-                          <button 
-                            onClick={() => toast.info("Meeting links will be generated closer to the session.")}
-                            className="tactile-btn px-3 py-1.5 bg-surface-muted border border-border-light rounded-full text-xs font-medium text-text-subtle cursor-not-allowed"
-                          >
-                            Pending
-                          </button>
-                        )}
-                        <button
-                          onClick={() => promptStatusUpdate(lesson.id, "cancelled", lesson.reference)}
-                          disabled={actionLoading === lesson.id}
-                          className="tactile-btn px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-full text-xs font-medium hover:bg-red-100 transition-colors disabled:opacity-50"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          onClick={() => promptStatusUpdate(lesson.id, "completed", lesson.reference)}
-                          disabled={actionLoading === lesson.id}
-                          className="tactile-btn px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-medium hover:bg-emerald-100 transition-colors disabled:opacity-50"
-                        >
-                          Complete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+      {/* Top Strip: KPI Counters + Weekly Cadence Bar Visualizer */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+          {[
+            { label: "Upcoming Live", value: counts.upcoming, accent: "text-[#0040c1]" },
+            { label: "Payment Due", value: counts.pending, accent: "text-amber-600" },
+            { label: "Completed", value: counts.completed, accent: "text-emerald-700" },
+            { label: "Total Bookings", value: counts.all, accent: "text-[#060f26]" },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="bg-white border border-[#dce6f8] rounded-2xl p-5 flex flex-col justify-between"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#6d7f9c]">
+                {stat.label}
+              </span>
+              <span
+                className={`font-heading text-3xl font-bold tabular-nums mt-3 ${stat.accent}`}
+              >
+                {stat.value}
+              </span>
             </div>
+          ))}
+        </div>
+
+        <CubicleSpatialSurface
+          tone="midnight"
+          className="lg:col-span-7 rounded-2xl bg-[#060f26] border border-[#193064] p-5 sm:p-6 text-white"
+        >
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
+                Weekly Session Load
+              </p>
+              <h2 className="font-heading text-base font-bold text-white mt-0.5">
+                Day-by-Day Distribution
+              </h2>
+            </div>
+            <span className="font-mono text-xs text-[#9cb6e2] tabular-nums">
+              {counts.upcoming + counts.completed} active bookings
+            </span>
           </div>
 
-          {/* Pending Drafts */}
-          <div>
-            <h2 className="font-heading text-xl font-bold text-text-primary mb-4">Pending Requests</h2>
-            <div className="tactile-card p-6 rounded-[24px] min-h-[350px] flex flex-col justify-start">
-              {loading ? (
-                <div className="my-auto flex flex-col items-center gap-3">
-                  <div className="w-8 h-8 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
+          <div className="grid grid-cols-7 gap-2 sm:gap-3 items-end h-28 pt-2">
+            {dayDensity.map((bar) => (
+              <div key={bar.label} className="flex flex-col items-center gap-2 h-full justify-end">
+                <span className="font-mono text-[10px] text-[#7ab2ff] tabular-nums">
+                  {bar.count > 0 ? bar.count : "·"}
+                </span>
+                <div className="w-full h-16 rounded-lg bg-white/8 flex items-end overflow-hidden p-0.5">
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${Math.max(bar.count > 0 ? 18 : 6, bar.pct)}%` }}
+                    transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                    className={`w-full rounded-md ${
+                      bar.count > 0 ? "bg-[#2970ff]" : "bg-white/15"
+                    }`}
+                  />
                 </div>
-              ) : pendingDrafts.length === 0 ? (
-                <div className="my-auto text-center py-10">
-                  <HugeIcon name="check" size={32} className="text-emerald-500 mx-auto mb-3" />
-                  <h3 className="font-heading text-lg font-bold text-text-primary mb-1">No pending requests</h3>
-                  <p className="font-body text-xs text-text-secondary">All recent bookings have been confirmed.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3 w-full">
-                  {pendingDrafts.map((lesson) => (
-                    <div key={lesson.id} className="bg-surface-near-white p-4 rounded-2xl border border-border-light flex flex-col gap-2">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-heading font-bold text-xs text-text-primary">Student: {lesson.studentId?.substring(0,8)}...</h4>
-                          <p className="font-body text-[11px] text-text-secondary capitalize">
-                            {lesson.tier} Tier Session
-                          </p>
-                        </div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-accent-blue">
-                          Awaiting Payment
+                <span className="font-mono text-[10px] uppercase text-[#9cb6e2]">
+                  {bar.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </CubicleSpatialSurface>
+      </div>
+
+      {/* Segmented Status Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white border border-[#dce6f8]"
+          role="tablist"
+          aria-label="Filter sessions by status"
+        >
+          {(
+            [
+              { id: "all", label: `All (${counts.all})` },
+              { id: "upcoming", label: `Upcoming (${counts.upcoming})` },
+              { id: "pending_payment", label: `Unpaid (${counts.pending})` },
+              { id: "completed", label: `Completed (${counts.completed})` },
+              { id: "cancelled", label: `Cancelled (${counts.cancelled})` },
+            ] as const
+          ).map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(tab.id)}
+                className={`relative px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  active ? "text-white" : "text-[#556987] hover:text-[#060f26]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="schedule-filter-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-[#060f26]"
+                  />
+                )}
+                <span className="relative z-10 tabular-nums">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-xs text-[#6d7f9c] font-mono">
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[#0040c1]" />
+          <span>Showing {filteredBookings.length} sessions</span>
+        </div>
+      </div>
+
+      {/* Bookings Stream */}
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-28 rounded-2xl bg-white border border-[#e3ecfb] animate-pulse"
+            />
+          ))}
+        </div>
+      ) : filteredBookings.length === 0 ? (
+        <div className="bg-white border border-[#dce6f8] rounded-[24px] p-12 text-center">
+          <Calendar className="w-8 h-8 text-[#0040c1] mx-auto mb-3" />
+          <h3 className="font-heading text-lg font-bold text-[#060f26]">
+            No sessions match this filter
+          </h3>
+          <p className="text-xs text-[#6d7f9c] mt-1 max-w-sm mx-auto">
+            {isTutor
+              ? "Switch filters or create a manual session block on your calendar."
+              : "Book your next 1-on-1 studio session to keep your fluency momentum moving."}
+          </p>
+          {!isTutor && (
+            <Link
+              href={`/dashboard/book${previewQuery}`}
+              className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 rounded-xl bg-[#0040c1] text-white text-xs font-semibold hover:bg-[#00349e] transition-colors"
+            >
+              <span>Schedule a Lesson</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredBookings.map((booking) => {
+            const st = statusMeta(booking.status);
+            const isActive =
+              booking.status === "confirmed" || booking.status === "paid";
+            const dual =
+              booking.scheduledDate && booking.scheduledTime
+                ? formatDualTime(
+                    booking.scheduledDate,
+                    booking.scheduledTime,
+                    userData?.timeZone
+                  )
+                : null;
+
+            return (
+              <div
+                key={booking.id}
+                className="bg-white border border-[#dce6f8] hover:border-[#b7cdf5] rounded-2xl p-5 sm:p-6 transition-colors"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                  <div className="space-y-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                        <span className={`w-2 h-2 rounded-full ${st.dot}`} />
+                        <span className={st.text}>{st.label}</span>
+                      </span>
+                      <span className="font-mono text-[11px] text-[#7c8fa8]">
+                        {booking.reference}
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold text-[#060f26] tabular-nums">
+                        {formatTierLabel(booking.tier)} ·{" "}
+                        {formatNairaFull(getBookingPriceNgn(booking.tier))}
+                      </span>
+                    </div>
+
+                    <h3 className="font-heading text-lg font-bold text-[#060f26] truncate">
+                      {isTutor
+                        ? booking.studentName || booking.studentEmail || "Private Student"
+                        : booking.topic || formatTierLabel(booking.tier)}
+                    </h3>
+
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#556987]">
+                      <span className="inline-flex items-center gap-1.5 font-mono">
+                        <Clock className="w-3.5 h-3.5 text-[#0040c1]" />
+                        <span>
+                          {booking.formattedSchedule ||
+                            `${booking.scheduledDate || "Flexible"} ${booking.scheduledTime || ""}`}
                         </span>
-                      </div>
-                      <div className="flex justify-between items-center pt-2 border-t border-border-light mt-1">
-                        <p className="font-body text-[11px] text-text-secondary">Ref: <span className="font-mono font-bold text-text-primary">{lesson.reference || "N/A"}</span></p>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => promptStatusUpdate(lesson.id, "cancelled", lesson.reference)}
-                            disabled={actionLoading === lesson.id}
-                            className="tactile-btn btn-tactile-secondary px-3 py-1 rounded-full text-xs font-medium disabled:opacity-50"
-                          >
-                            Decline
-                          </button>
-                          <button
-                            onClick={() => promptStatusUpdate(lesson.id, "confirmed", lesson.reference)}
-                            disabled={actionLoading === lesson.id}
-                            className="tactile-btn btn-tactile-primary px-3 py-1 rounded-full text-xs font-medium disabled:opacity-50"
-                          >
-                            Approve
-                          </button>
-                        </div>
-                      </div>
+                      </span>
+                      {dual?.isDifferent && (
+                        <span className="font-mono text-[11px] text-[#0040c1]">
+                          Local: {dual.localFormatted}
+                        </span>
+                      )}
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Action Cluster */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {isActive && booking.meetLink && (
+                      <>
+                        <a
+                          href={booking.meetLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors"
+                        >
+                          <Video className="w-3.5 h-3.5" />
+                          <span>Join Room</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(booking.meetLink || "");
+                            toast.success("Meeting link copied!");
+                          }}
+                          aria-label={`Copy room link for ${booking.reference}`}
+                          className="p-2.5 rounded-xl border border-[#dce6f8] text-[#556987] hover:text-[#0040c1] hover:border-[#0040c1] transition-colors cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+
+                    {!isTutor && booking.status === "pending_payment" && (
+                      <button
+                        type="button"
+                        disabled={processingId === booking.id}
+                        onClick={() => handlePayNow(booking)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#060f26] hover:bg-[#132248] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>
+                          {processingId === booking.id ? "Processing..." : "Complete Payment"}
+                        </span>
+                      </button>
+                    )}
+
+                    {!isTutor && (isActive || booking.status === "pending_payment") && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRescheduleBooking(booking);
+                            setNewDate(
+                              booking.scheduledDate ||
+                                new Date(Date.now() + 86_400_000 * 2)
+                                  .toISOString()
+                                  .split("T")[0]
+                            );
+                            setNewTime(booking.scheduledTime || "15:00");
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#dce6f8] hover:border-[#0040c1] text-[#060f26] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5 text-[#0040c1]" />
+                          <span>Reschedule</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === booking.id}
+                          onClick={() => handleStudentCancel(booking)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>Cancel</span>
+                        </button>
+                      </>
+                    )}
+
+                    {isTutor && booking.status !== "completed" && booking.status !== "cancelled" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={processingId === booking.id}
+                          onClick={() => handleTutorStatusChange(booking, "completed")}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Mark Completed</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === booking.id}
+                          onClick={() => handleTutorStatusChange(booking, "cancelled")}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>Cancel</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
+              </div>
+            );
+          })}
         </div>
+      )}
 
-        {/* Modal for Manual Booking or Time Block */}
-        {isModalOpen && (
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="tactile-card rounded-[28px] max-w-md w-full p-6 sm:p-8">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="font-heading text-xl font-bold text-text-primary">Create Booking Entry</h3>
-                <button onClick={() => setIsModalOpen(false)} className="tactile-btn p-1.5 rounded-full text-text-subtle hover:text-text-primary hover:bg-surface-muted transition-colors">
-                  <HugeIcon name="cancel" size={20} />
+      {/* Student Reschedule Modal */}
+      <AnimatePresence>
+        {rescheduleBooking && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060f26]/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="w-full max-w-md bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
+                    24h Reschedule Policy
+                  </p>
+                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
+                    Move Session {rescheduleBooking.reference}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRescheduleBooking(null)}
+                  aria-label="Close reschedule modal"
+                  className="p-2 rounded-xl hover:bg-[#f1f6ff] text-[#6d7f9c] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex gap-2 p-1 bg-surface-muted rounded-xl mb-6">
-                <button 
-                  onClick={() => setModalType("booking")}
-                  className={`tactile-btn flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-                    modalType === "booking" ? "bg-white text-text-primary shadow-xs" : "text-text-secondary hover:text-text-primary"
-                  }`}
+              <form onSubmit={handleSaveReschedule} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="reschedule-date"
+                    className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                  >
+                    New Date
+                  </label>
+                  <input
+                    id="reschedule-date"
+                    type="date"
+                    required
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-sm font-mono text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="reschedule-time"
+                    className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                  >
+                    New Time (WAT)
+                  </label>
+                  <input
+                    id="reschedule-time"
+                    type="time"
+                    required
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-sm font-mono text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setRescheduleBooking(null)}
+                    className="px-4 py-2.5 rounded-xl border border-[#dce6f8] text-xs font-semibold text-[#556987] hover:bg-[#f6f9ff] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingReschedule}
+                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingReschedule ? "Saving..." : "Confirm New Slot"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Tutor Manual Booking / Block Modal */}
+      <AnimatePresence>
+        {showManualModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#060f26]/55 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="w-full max-w-md bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
+                    Manual Booking
+                  </p>
+                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
+                    Add Manual Entry
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowManualModal(false)}
+                  aria-label="Close manual entry modal"
+                  className="p-2 rounded-xl hover:bg-[#f1f6ff] text-[#6d7f9c] cursor-pointer"
                 >
-                  Student Booking
-                </button>
-                <button 
-                  onClick={() => setModalType("block")}
-                  className={`tactile-btn flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-                    modalType === "block" ? "bg-white text-text-primary shadow-xs" : "text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  Block Time Slot
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleManualBooking} className="space-y-4">
-                <div>
-                  <label className="block font-body text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">Date</label>
-                  <input 
-                    type="date" 
-                    required 
-                    value={modalData.date}
-                    onChange={(e) => setModalData({...modalData, date: e.target.value})}
-                    className="w-full px-4 py-3 rounded-xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:outline-none focus:border-accent-blue"
-                  />
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#f1f6ff] border border-[#dce6f8]">
+                <button
+                  type="button"
+                  onClick={() => setManualType("booking")}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    manualType === "booking"
+                      ? "bg-[#060f26] text-white"
+                      : "text-[#556987]"
+                  }`}
+                >
+                  Student Session
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManualType("block")}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    manualType === "block"
+                      ? "bg-[#060f26] text-white"
+                      : "text-[#556987]"
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Block Slot</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleManualSubmit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="manual-date"
+                      className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                    >
+                      Date
+                    </label>
+                    <input
+                      id="manual-date"
+                      type="date"
+                      required
+                      value={manualDate}
+                      onChange={(e) => setManualDate(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs font-mono text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="manual-time"
+                      className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                    >
+                      Time (WAT)
+                    </label>
+                    <input
+                      id="manual-time"
+                      type="time"
+                      required
+                      value={manualTime}
+                      onChange={(e) => setManualTime(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs font-mono text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block font-body text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">Time</label>
-                  <input 
-                    type="time" 
-                    required 
-                    value={modalData.time}
-                    onChange={(e) => setModalData({...modalData, time: e.target.value})}
-                    className="w-full px-4 py-3 rounded-xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:outline-none focus:border-accent-blue"
-                  />
-                </div>
-
-                {modalType === "booking" ? (
+                {manualType === "booking" ? (
                   <>
                     <div>
-                      <label className="block font-body text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">Student Email</label>
-                      <input 
-                        type="email" 
-                        required 
-                        placeholder="student@example.com"
-                        value={modalData.studentEmail}
-                        onChange={(e) => setModalData({...modalData, studentEmail: e.target.value})}
-                        className="w-full px-4 py-3 rounded-xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:outline-none focus:border-accent-blue"
+                      <label
+                        htmlFor="manual-email"
+                        className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                      >
+                        Student Email
+                      </label>
+                      <input
+                        id="manual-email"
+                        type="email"
+                        required
+                        placeholder="student@domain.com"
+                        value={manualEmail}
+                        onChange={(e) => setManualEmail(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
                       />
                     </div>
                     <div>
-                      <label className="block font-body text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">Session Tier</label>
-                      <select 
-                        value={modalData.tier}
-                        onChange={(e) => setModalData({...modalData, tier: e.target.value})}
-                        className="w-full px-4 py-3 rounded-xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:outline-none focus:border-accent-blue"
+                      <label
+                        htmlFor="manual-tier"
+                        className="block text-xs font-semibold text-[#060f26] mb-1.5"
                       >
-                        <option value="trial">Free Trial (30 min)</option>
-                        <option value="standard">Standard (60 min)</option>
-                        <option value="intensive">Intensive (90 min)</option>
+                        Session Tier
+                      </label>
+                      <select
+                        id="manual-tier"
+                        value={manualTier}
+                        onChange={(e) => setManualTier(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
+                      >
+                        <option value="trial">Discovery Trial (30m)</option>
+                        <option value="standard">Standard 60m (₦15,000)</option>
+                        <option value="intensive">Intensive 90m (₦25,000)</option>
                       </select>
                     </div>
                   </>
                 ) : (
                   <div>
-                    <label className="block font-body text-[11px] font-bold text-text-secondary uppercase tracking-wider mb-1">Block Reason</label>
-                    <input 
-                      type="text" 
-                      required 
-                      placeholder="e.g., Doctor appointment, Personal"
-                      value={modalData.reason}
-                      onChange={(e) => setModalData({...modalData, reason: e.target.value})}
-                      className="w-full px-4 py-3 rounded-xl border border-border-light bg-surface-near-white text-xs font-body text-text-primary focus:outline-none focus:border-accent-blue"
+                    <label
+                      htmlFor="manual-reason"
+                      className="block text-xs font-semibold text-[#060f26] mb-1.5"
+                    >
+                      Block Note (Optional)
+                    </label>
+                    <input
+                      id="manual-reason"
+                      type="text"
+                      placeholder="e.g. Exam grading or travel buffer"
+                      value={manualReason}
+                      onChange={(e) => setManualReason(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
                     />
                   </div>
                 )}
 
-                <div className="pt-4 flex gap-3">
-                  <button 
-                    type="button" 
-                    onClick={() => setIsModalOpen(false)}
-                    className="tactile-btn btn-tactile-secondary w-1/2 py-3 rounded-full font-body text-xs font-semibold"
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowManualModal(false)}
+                    className="px-4 py-2.5 rounded-xl border border-[#dce6f8] text-xs font-semibold text-[#556987] cursor-pointer"
                   >
                     Cancel
                   </button>
-                  <button 
-                    type="submit" 
-                    disabled={isSubmitting}
-                    className="tactile-btn btn-tactile-dark w-1/2 py-3 rounded-full font-body text-xs font-semibold disabled:opacity-50"
+                  <button
+                    type="submit"
+                    disabled={savingManual}
+                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    {isSubmitting ? "Creating..." : "Save Entry"}
+                    {savingManual
+                      ? "Saving..."
+                      : manualType === "block"
+                        ? "Block Time Slot"
+                        : "Create Session"}
                   </button>
                 </div>
               </form>
-            </div>
+            </motion.div>
           </div>
         )}
+      </AnimatePresence>
 
-        {/* Global Confirmation Modal */}
-        <ConfirmationModal
-          isOpen={confirmModalData.isOpen}
-          title={confirmModalData.title}
-          description={confirmModalData.description}
-          confirmText={confirmModalData.confirmText}
-          variant={confirmModalData.variant}
-          iconName={confirmModalData.iconName}
-          loading={!!actionLoading}
-          onConfirm={confirmModalData.onConfirm}
-          onCancel={() => setConfirmModalData(prev => ({ ...prev, isOpen: false }))}
-        />
-      </div>
-    );
-  }
-
-  const handlePayment = async (bookingId: string) => {
-    setActionLoading(bookingId);
-    try {
-      let response = await fetch("/api/bachs/initialize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId }),
-      });
-
-      // Fallback if Bachs is temporarily unconfigured
-      if (!response.ok) {
-        const fallbackRes = await fetch("/api/paystack/initialize", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookingId }),
-        });
-        if (fallbackRes.ok) {
-          response = fallbackRes;
-        }
-      }
-
-      const data = await response.json();
-      
-      if (data.authorization_url) {
-        window.location.href = data.authorization_url;
-      } else {
-        toast.error(data.error || "Failed to initialize payment");
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("An error occurred while initializing payment.");
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const pendingPaymentBooking = bookings.find(b => b.status === "pending_payment");
-
-  // Student View
-  return (
-    <div className="w-full">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 pb-6 border-b border-border-light">
-        <div>
-          <h1 className="font-heading text-3xl md:text-4xl font-bold text-text-primary">Your Lessons Schedule</h1>
-          <p className="font-body text-xs md:text-sm text-text-secondary mt-1">Review upcoming classes and join Google Meet sessions.</p>
-        </div>
-        <Link 
-          href="/dashboard/book"
-          className="tactile-btn btn-tactile-dark px-5 py-2.5 rounded-full text-xs font-semibold inline-block"
-        >
-          Book Another Session
-        </Link>
-      </div>
-
-      {/* PENDING PAYMENT ALERT BANNER */}
-      {pendingPaymentBooking && (
-        <div className="tactile-card bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-orange-500/15 rounded-[28px] p-6 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
-                Action Required • Pending Payment
-              </span>
-              <span className="text-xs font-mono text-amber-950 font-bold">Ref: {pendingPaymentBooking.reference}</span>
-            </div>
-            <h3 className="font-heading text-lg font-bold text-amber-950 mt-1">
-              Payment Required: {pendingPaymentBooking.tier.charAt(0).toUpperCase() + pendingPaymentBooking.tier.slice(1)} Lesson
-            </h3>
-            <p className="font-body text-xs text-amber-900/90">
-              Scheduled: {pendingPaymentBooking.formattedSchedule || pendingPaymentBooking.scheduledDate}. Complete payment to unlock your Google Meet link and confirm your booking.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            <button
-              onClick={() => handlePayment(pendingPaymentBooking.id)}
-              disabled={actionLoading === pendingPaymentBooking.id}
-              className="tactile-btn btn-tactile-primary px-6 py-3 rounded-full text-xs font-bold transition-all shadow-md flex-1 md:flex-initial disabled:opacity-50"
-            >
-              {actionLoading === pendingPaymentBooking.id ? "Redirecting..." : "Pay Now (OPay, Cards & Bank)"}
-            </button>
-            <button
-              onClick={() => promptStatusUpdate(pendingPaymentBooking.id, "cancelled", pendingPaymentBooking.reference)}
-              className="tactile-btn btn-tactile-secondary px-4 py-3 rounded-full text-xs font-semibold"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="tactile-card p-6 rounded-[24px]">
-        {loading ? (
-          <div className="flex justify-center py-10">
-            <div className="w-8 h-8 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : bookings.length === 0 ? (
-          <div className="text-center py-12">
-            <HugeIcon name="calendar" size={32} className="text-text-subtle mx-auto mb-3" />
-            <h3 className="font-heading text-lg font-bold text-text-primary mb-1">No lessons scheduled</h3>
-            <p className="font-body text-xs text-text-secondary mb-4">Book your first 1-on-1 language lesson now.</p>
-            <Link href="/dashboard/book" className="tactile-btn btn-tactile-dark px-5 py-2.5 rounded-full text-xs font-semibold inline-block">
-              Schedule Now
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {bookings.map((booking) => {
-              const dateStr = booking.scheduledDate || booking.createdAt.split("T")[0];
-              const timeStr = booking.scheduledTime || "10:00";
-              const dualTime = formatDualTime(dateStr, timeStr, userData?.timeZone);
-              const isActionable = booking.status === "confirmed" || booking.status === "paid";
-
-              return (
-                <div key={booking.id} className="p-5 bg-surface-near-white rounded-2xl border border-border-light flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-heading font-bold text-sm text-text-primary capitalize">{booking.tier} Session</span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
-                        • {booking.status === "paid" ? "Paid & Confirmed" : booking.status.replace("_", " ")}
-                      </span>
-                    </div>
-
-                    <p className="font-body text-xs text-text-secondary flex items-center gap-1.5 flex-wrap">
-                      <HugeIcon name="clock" size={13} className="text-accent-blue" />
-                      <span className="font-semibold text-text-primary">{dateStr} at {dualTime.watFormatted}</span>
-                      {dualTime.isDifferent && (
-                        <span className="px-2 py-0.5 bg-accent-blue/10 text-accent-blue rounded-md text-[10px] font-bold">
-                          {dualTime.localFormatted} (Your Time)
-                        </span>
-                      )}
-                      <span className="text-text-subtle">• Ref: {booking.reference}</span>
-                      {booking.meetLink && isActionable && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const code = booking.meetingCode || booking.meetLink?.split("/").pop() || "";
-                            navigator.clipboard.writeText(code);
-                            toast.success(`Meeting code "${code}" copied!`);
-                          }}
-                          className="tactile-btn px-2.5 py-0.5 bg-surface-muted hover:bg-surface-near-white border border-border-light rounded-md text-[10px] font-mono text-text-primary transition-colors flex items-center gap-1"
-                        >
-                          <span>Room Code: {booking.meetingCode || booking.meetLink?.split("/").pop()}</span>
-                          <span className="text-[9px] opacity-75 font-sans">📋</span>
-                        </button>
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 w-full md:w-auto flex-wrap">
-                    {booking.status === "pending_payment" && (
-                      <button
-                        type="button"
-                        onClick={() => handlePayment(booking.id)}
-                        disabled={actionLoading === booking.id}
-                        className="tactile-btn btn-tactile-primary px-4 py-2 rounded-full text-xs font-bold disabled:opacity-50"
-                      >
-                        {actionLoading === booking.id ? "Redirecting..." : "Pay Now (OPay, Cards & Bank)"}
-                      </button>
-                    )}
-
-                    {(booking.meetLink || booking.videoCallUrl) && isActionable && (
-                      <a 
-                        href={booking.meetLink || booking.videoCallUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="tactile-btn btn-tactile-primary px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-xs"
-                      >
-                        <HugeIcon name="video" size={14} />
-                        <span>Join Room</span>
-                      </a>
-                    )}
-
-                    {isActionable && (
-                      <button
-                        onClick={() => handleOpenReschedule(booking)}
-                        className="tactile-btn btn-tactile-secondary px-3.5 py-2 text-xs font-semibold rounded-full flex items-center gap-1"
-                      >
-                        <HugeIcon name="calendar" size={14} />
-                        <span>Reschedule</span>
-                      </button>
-                    )}
-
-                    {booking.status !== "completed" && booking.status !== "cancelled" && (
-                      <button
-                        onClick={() => promptStatusUpdate(booking.id, "cancelled", booking.reference)}
-                        disabled={actionLoading === booking.id}
-                        className="tactile-btn px-3 py-2 text-xs font-medium text-text-secondary hover:text-red-600 rounded-full hover:bg-red-50 transition-colors disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Reschedule Session Modal */}
-      {rescheduleBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <form
-            onSubmit={handleRescheduleSubmit}
-            className="tactile-card rounded-[28px] max-w-md w-full p-6 sm:p-8 space-y-4 font-body shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-border-light pb-4">
-              <div>
-                <h3 className="font-heading text-lg font-bold text-text-primary">
-                  Reschedule {rescheduleBooking.tier} Lesson
-                </h3>
-                <p className="text-xs text-text-secondary">
-                  Ref: {rescheduleBooking.reference} • Free under 24h policy.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRescheduleBooking(null)}
-                className="tactile-btn p-2 rounded-full hover:bg-surface-muted text-text-subtle hover:text-text-primary transition-colors"
-              >
-                <HugeIcon name="cancel" size={18} />
-              </button>
-            </div>
-
-            <div className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-semibold text-text-primary mb-1">New Date</label>
-                <input
-                  type="date"
-                  required
-                  min={new Date().toISOString().split("T")[0]}
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-light bg-surface-near-white text-xs text-text-primary focus:border-accent-blue"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-text-primary mb-1">New Time Slot (WAT)</label>
-                <input
-                  type="time"
-                  required
-                  value={newTime}
-                  onChange={(e) => setNewTime(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-light bg-surface-near-white text-xs text-text-primary focus:border-accent-blue"
-                />
-              </div>
-
-              <div className="p-3 bg-accent-blue/5 rounded-xl border border-accent-blue/10 text-[11px] text-text-secondary">
-                💡 Your instructor will be notified immediately of this time adjustment.
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-border-light">
-              <button
-                type="button"
-                onClick={() => setRescheduleBooking(null)}
-                className="tactile-btn btn-tactile-secondary px-4 py-2 rounded-full text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={rescheduling}
-                className="tactile-btn btn-tactile-primary px-5 py-2 rounded-full text-xs font-semibold disabled:opacity-50"
-              >
-                {rescheduling ? "Updating..." : "Confirm New Slot"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Global Confirmation Modal */}
       <ConfirmationModal
-        isOpen={confirmModalData.isOpen}
-        title={confirmModalData.title}
-        description={confirmModalData.description}
-        confirmText={confirmModalData.confirmText}
-        variant={confirmModalData.variant}
-        iconName={confirmModalData.iconName}
-        loading={!!actionLoading}
-        onConfirm={confirmModalData.onConfirm}
-        onCancel={() => setConfirmModalData(prev => ({ ...prev, isOpen: false }))}
+        isOpen={confirmDialog.isOpen}
+        title={confirmDialog.title}
+        description={confirmDialog.description}
+        confirmText={confirmDialog.confirmText}
+        variant={confirmDialog.variant}
+        onConfirm={confirmDialog.onConfirm}
+        onCancel={() => setConfirmDialog((p) => ({ ...p, isOpen: false }))}
       />
     </div>
+  );
+}
+
+export default function SchedulePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-24 flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-[#0040c1] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <SchedulePageInner />
+    </Suspense>
   );
 }

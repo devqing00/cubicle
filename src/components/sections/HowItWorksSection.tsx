@@ -37,8 +37,8 @@ const steps = [
     label: "Instant Payment",
     title: "Confirm slot securely",
     summary:
-      "Complete payment with your choice of OPay, Debit Card, or Bank Transfer. Trials are 100% free with zero card required.",
-    detail: "Bank-grade encryption with instant webhook verification to hold your calendar slot permanently.",
+      "Complete payment with your choice of OPay, Debit Card, or Bank Transfer. Trials are 100% free with no card required.",
+    detail: "Secure checkout with instant confirmation so your lesson time is locked in right away.",
     previewType: "payment",
   },
   {
@@ -80,7 +80,7 @@ export default function HowItWorksSection() {
             From first click to <span className="italic text-accent-blue">fluent speech.</span>
           </h2>
           <p className="font-body text-xs sm:text-sm text-text-secondary mt-3 max-w-xl leading-relaxed font-normal">
-            An intuitive 5-step journey engineered for zero friction, complete transparency, and measurable speaking progress.
+            Five simple steps from booking your first trial to speaking with confidence.
           </p>
         </div>
 

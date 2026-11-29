@@ -1,207 +1,228 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import Link from "next/link";
-import HugeIcon from "@/components/ui/HugeIcon";
+import React, { useState } from "react";
+import { motion } from "motion/react";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
+import PricingSection from "@/components/sections/PricingSection";
+import FAQSection from "@/components/sections/FAQSection";
+import CTASection from "@/components/sections/CTASection";
+import {
+  FizensReveal,
+  MaskedTextReveal,
+  ScrollScaleReveal,
+} from "@/components/motion/FizensPrimitives";
 import { useSmoothScroll } from "@/hooks/useSmoothScroll";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+import {
+  computeComparisonMetrics,
+  type CompetitorMode,
+} from "@/lib/marketing-data";
+import { TuitionSynthesizer } from "@/components/studio/TuitionSynthesizer";
+import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 
 export default function PricingPage() {
   useSmoothScroll();
-  const pageRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !pageRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".pricing-page-hero", {
-        opacity: 0,
-        y: 35,
-        duration: 0.8,
-        ease: "cubic-bezier(0.16, 1, 0.3, 1)",
-      });
-
-      gsap.from(".pricing-page-card", {
-        opacity: 0,
-        y: 35,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "cubic-bezier(0.16, 1, 0.3, 1)",
-        scrollTrigger: {
-          trigger: ".pricing-page-grid",
-          start: "top 85%",
-          toggleActions: "play none none none",
-          once: true,
-        },
-      });
-
-      gsap.from(".pricing-page-faq", {
-        opacity: 0,
-        y: 30,
-        duration: 0.7,
-        ease: "cubic-bezier(0.16, 1, 0.3, 1)",
-        scrollTrigger: {
-          trigger: ".pricing-page-faq",
-          start: "top 85%",
-          toggleActions: "play none none none",
-          once: true,
-        },
-      });
-    }, pageRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  const tiers = [
-    {
-      id: "trial",
-      name: "Free Trial",
-      price: "₦0",
-      period: "1 session limit",
-      desc: "Perfect for testing out our teaching method and meeting your instructor.",
-      features: [
-        "Full 30-minute trial session",
-        "Instant Google Meet video link",
-        "WhatsApp lesson feedback",
-        "Zero payment upfront",
-      ],
-      popular: false,
-      ctaText: "Claim Free Trial",
-    },
-    {
-      id: "standard",
-      name: "Standard Lesson",
-      price: "₦15,000",
-      period: "per 60m session",
-      desc: "Comprehensive 1-on-1 language instruction tailored to your goals.",
-      features: [
-        "Full 60-minute 1-on-1 session",
-        "Dedicated native language instructor",
-        "Instant Google Meet link issued",
-        "Post-lesson vocabulary & notes",
-        "24-hour free rescheduling policy",
-      ],
-      popular: true,
-      ctaText: "Book Standard Session",
-    },
-    {
-      id: "intensive",
-      name: "Intensive Session",
-      price: "₦25,000",
-      period: "per 90m session",
-      desc: "Accelerated deep-dive for exam prep, interviews, or rapid fluency.",
-      features: [
-        "Extended 90-minute immersion",
-        "Advanced grammar & accent breakdown",
-        "Custom curriculum & homework tasks",
-        "Priority instructor Q&A on WhatsApp",
-        "24-hour free rescheduling policy",
-      ],
-      popular: false,
-      ctaText: "Book Intensive Session",
-    },
-  ];
+  const [competitor, setCompetitor] = useState<CompetitorMode>("schools");
+  const metrics = computeComparisonMetrics(competitor);
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-surface-near-white font-body text-text-primary flex flex-col justify-between">
+    <div className="min-h-screen bg-white text-[#171717] flex flex-col justify-between">
       <Navbar />
 
-      <main className="pt-[140px] pb-[100px] px-6">
-        <div className="max-w-[1100px] mx-auto w-full">
-          
-          {/* Header */}
-          <div className="pricing-page-hero text-center max-w-3xl mx-auto mb-16">
-            <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl font-bold text-text-primary tracking-tight leading-[1.1] mb-6">
-              Simple plans. <span className="italic text-accent-blue">No subscriptions.</span>
-            </h1>
-            <p className="font-body text-base sm:text-lg text-text-secondary leading-relaxed font-normal">
-              Pay per session with zero hidden commitments. Start with a completely free trial lesson today.
-            </p>
-          </div>
+      <main className="overflow-x-clip">
+        {/* Hero Band + Interactive Tuition & CEFR Velocity Synthesizer */}
+        <section className="relative overflow-hidden bg-white pt-32 sm:pt-40 pb-16 sm:pb-20 px-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 fizens-grid-bg"
+          />
+          <div className="relative z-10 max-w-[1220px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <FizensReveal y={18} blur={false}>
+                <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
+                  Transparent Tuition
+                </p>
+              </FizensReveal>
 
-          {/* Pricing Grid */}
-          <div className="pricing-page-grid grid grid-cols-1 md:grid-cols-3 gap-8 mb-20 items-stretch">
-            {tiers.map((tier) => (
-              <div
-                key={tier.id}
-                className={`pricing-page-card tactile-card swiss-lift p-8 sm:p-9 rounded-[32px] flex flex-col justify-between relative ${
-                  tier.popular ? "tactile-card-dark md:scale-[1.03] z-10" : ""
-                }`}
+              <MaskedTextReveal
+                as="h1"
+                text="Pay per session. No auto-renewals."
+                className="font-heading text-4xl sm:text-5xl lg:text-[62px] font-medium text-[#171717] leading-[1.05] tracking-[-0.035em]"
+              />
+
+              <FizensReveal delay={0.14} y={20}>
+                <p className="text-base sm:text-lg text-[#52525b] leading-relaxed max-w-xl">
+                  Start with a free 30-minute trial on Google Meet. Pick your lesson length and weekly pace to estimate your monthly cost and progress.
+                </p>
+              </FizensReveal>
+
+              <FizensReveal
+                delay={0.2}
+                y={20}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#52525b]"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className={`font-heading text-2xl font-bold ${tier.popular ? "text-white" : "text-text-primary"}`}>
-                      {tier.name}
-                    </h3>
-                    {tier.popular && (
-                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-accent-blue bg-accent-blue/15 px-2.5 py-1 rounded-full border border-accent-blue/30">
-                        Most Popular
-                      </span>
-                    )}
-                  </div>
-                  <p className={`font-body text-xs mb-6 ${tier.popular ? "text-slate-300" : "text-text-secondary"}`}>
-                    {tier.desc}
-                  </p>
-                  
-                  <div className={`mb-6 pb-6 border-b ${tier.popular ? "border-white/10" : "border-border-light"}`}>
-                    <span className={`font-heading text-4xl font-bold ${tier.popular ? "text-white" : "text-text-primary"}`}>
-                      {tier.price}
-                    </span>
-                    <span className={`font-body text-xs ml-1 ${tier.popular ? "text-slate-400" : "text-text-secondary"}`}>
-                      {tier.period}
-                    </span>
-                  </div>
+                <span className="font-medium text-[#171717]">
+                  ₦0 First 30-Min Trial
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>Paystack Naira &amp; Card Checkout</span>
+                <span aria-hidden="true">·</span>
+                <span>24h Penalty-Free Shifts</span>
+              </FizensReveal>
+            </div>
 
-                  <ul className="space-y-3 mb-8">
-                    {tier.features.map((feat) => (
-                      <li key={feat} className={`flex items-start gap-2.5 text-xs font-medium ${tier.popular ? "text-slate-200" : "text-text-primary"}`}>
-                        <HugeIcon name="check" size={16} className="text-accent-blue shrink-0 mt-0.5" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  href="/signup?redirect=/dashboard/book"
-                  className={`tactile-btn w-full py-3.5 text-center rounded-full font-body text-xs font-semibold ${
-                    tier.popular
-                      ? "btn-tactile-primary"
-                      : "btn-tactile-dark"
-                  }`}
-                >
-                  {tier.ctaText}
-                </Link>
-              </div>
-            ))}
+            <ScrollScaleReveal
+              yOffset={42}
+              minScale={0.95}
+              className="lg:col-span-6"
+            >
+              <TuitionSynthesizer />
+            </ScrollScaleReveal>
           </div>
+        </section>
 
-          {/* Pricing FAQ Section */}
-          <div className="pricing-page-faq tactile-card p-8 sm:p-12 rounded-[32px] max-w-4xl mx-auto">
-            <h2 className="font-heading text-2xl font-bold text-text-primary mb-8 text-center">Frequently Asked Questions</h2>
-            <div className="space-y-6">
-              <div className="pb-6 border-b border-border-light">
-                <h4 className="font-heading font-bold text-base text-text-primary mb-1">Is the first lesson really 100% free?</h4>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">Yes! Your first trial lesson is completely free with zero payment details required upfront. Simply pick a time slot and show up on Google Meet.</p>
+        {/* Core 3-Tier Interactive Pricing Section */}
+        <PricingSection />
+
+        {/* Interactive Architectural Visual Comparison Lens */}
+        <section className="bg-white py-16 sm:py-24 px-6">
+          <div className="max-w-[1220px] mx-auto">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div className="max-w-2xl space-y-3">
+                <FizensReveal y={16} blur={false}>
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
+                    Side-By-Side Proof
+                  </p>
+                </FizensReveal>
+                <MaskedTextReveal
+                  text="Why per-session coaching beats rigid alternatives."
+                  className="font-heading text-3xl sm:text-4xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.12]"
+                />
               </div>
-              <div className="pb-6 border-b border-border-light">
-                <h4 className="font-heading font-bold text-base text-text-primary mb-1">What payment methods are supported?</h4>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">We process payments securely via Bachs and Paystack, supporting bank transfers, debit cards, mobile money, and Apple Pay.</p>
-              </div>
-              <div>
-                <h4 className="font-heading font-bold text-base text-text-primary mb-1">What if I need to reschedule my session?</h4>
-                <p className="font-body text-xs sm:text-sm text-text-secondary leading-relaxed">Paid lessons can be rescheduled free of charge if requested more than 24 hours prior to the session start time.</p>
+
+              {/* Competitor Mode Switcher */}
+              <div
+                role="tablist"
+                aria-label="Compare Cubicle against"
+                className="inline-flex items-center p-1.5 rounded-full bg-[#f3f7ff] self-start md:self-auto"
+              >
+                {(
+                  [
+                    { id: "schools", label: "vs. Group Schools" },
+                    { id: "apps", label: "vs. Streak Apps" },
+                  ] as const
+                ).map((mode) => {
+                  const active = competitor === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setCompetitor(mode.id)}
+                      className={`relative px-5 py-2.5 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? "text-white"
+                          : "text-[#52525b] hover:text-[#171717]"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="pricing-compare-mode"
+                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-full bg-[#0040c1]"
+                        />
+                      )}
+                      <span className="relative z-10">{mode.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
 
-        </div>
+            <ScrollScaleReveal yOffset={40} minScale={0.96}>
+              <CubicleSpatialSurface
+                tone="ice"
+                apertureRadius={320}
+                className="rounded-[34px] bg-[#f3f7ff] p-6 sm:p-9 lg:p-10"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {metrics.map((metric) => (
+                    <div
+                      key={metric.id}
+                      className="rounded-[24px] bg-white p-6 sm:p-7 space-y-5 shadow-[0_10px_28px_rgba(0,64,193,0.05)]"
+                    >
+                      <div className="space-y-1">
+                        <h3 className="font-heading text-lg font-medium text-[#171717]">
+                          {metric.label}
+                        </h3>
+                        <p className="text-xs text-[#52525b] leading-relaxed">
+                          {metric.takeaway}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3.5">
+                        {/* Cubicle Bar */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-[#0040c1]">
+                              Cubicle 1-on-1
+                            </span>
+                            <span className="font-mono font-semibold text-[#0040c1] tabular-nums">
+                              {metric.cubicleDisplay}
+                            </span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-[#eff4ff] overflow-hidden">
+                            <motion.div
+                              animate={{ width: `${metric.cubicleFill}%` }}
+                              transition={{
+                                type: "spring",
+                                stiffness: 220,
+                                damping: 26,
+                              }}
+                              className="h-full rounded-full bg-gradient-to-r from-[#0040c1] to-[#2970ff]"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Competitor Bar */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#71717a]">
+                              {competitor === "schools"
+                                ? "Group Language Schools"
+                                : "Gamified Streak Apps"}
+                            </span>
+                            <span
+                              data-testid={`competitor-val-${metric.id}`}
+                              className="font-mono text-[#71717a] tabular-nums"
+                            >
+                              {metric.competitorDisplay}
+                            </span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-[#f4f4f5] overflow-hidden">
+                            <motion.div
+                              animate={{ width: `${metric.competitorFill}%` }}
+                              transition={{
+                                type: "spring",
+                                stiffness: 220,
+                                damping: 26,
+                              }}
+                              className="h-full rounded-full bg-[#cbd5e1]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CubicleSpatialSurface>
+            </ScrollScaleReveal>
+          </div>
+        </section>
+
+        <FAQSection />
+        <CTASection />
       </main>
 
       <Footer />

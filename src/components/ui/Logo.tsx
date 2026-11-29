@@ -27,16 +27,18 @@ export default function Logo({
       ? { filter: "brightness(0) invert(1)" }
       : {};
 
+  const exactWidth = Math.round((size * 977) / 1024);
+
   const logoContent = (
     <div className={`inline-flex items-center gap-2.5 group cursor-pointer ${className}`}>
       <div className="relative flex items-center justify-center shrink-0">
         <Image
           src="/images/cubicle_logo.png"
           alt="Cubicle Logo"
-          width={size}
+          width={exactWidth}
           height={size}
-          style={filterStyle}
-          className="object-contain transition-transform group-hover:scale-101"
+          style={{ ...filterStyle, width: `${exactWidth}px`, height: `${size}px` }}
+          className="object-contain transition-transform group-hover:scale-105"
           priority
         />
       </div>

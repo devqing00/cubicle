@@ -1,495 +1,533 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { Suspense, useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { db } from "@/lib/firebase";
+import { useSearchParams } from "next/navigation";
 import {
   collection,
   query,
-  where,
+  orderBy,
   onSnapshot,
   addDoc,
   doc,
   setDoc,
-  orderBy,
-  serverTimestamp,
-  getDocs,
+  updateDoc,
 } from "firebase/firestore";
-import HugeIcon from "@/components/ui/HugeIcon";
-import Link from "next/link";
+import { db } from "@/lib/firebase";
+import { motion } from "motion/react";
+import {
+  Send,
+  Search,
+  Archive,
+  ArchiveRestore,
+  Trash2,
+  MessageSquare,
+  ExternalLink,
+  ChevronLeft,
+  Clock,
+} from "lucide-react";
 import { toast } from "sonner";
+import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { sendAppNotification } from "@/lib/notifications";
+import {
+  createDemoChatThreads,
+  createDemoChatMessagesMap,
+  DemoChatThread,
+  DemoChatMessage,
+} from "@/lib/dashboard-analytics";
 
-interface Message {
-  id?: string;
-  senderId: string;
-  senderName: string;
-  senderRole: "student" | "tutor";
-  text: string;
-  createdAt: any;
+function formatShortTime(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-interface ChatThread {
-  id: string;
-  studentId: string;
-  studentName: string;
-  studentEmail?: string;
-  tutorId: string;
-  tutorName: string;
-  lastMessage?: string;
-  lastMessageTime?: any;
-  archived?: boolean;
-  isDeletedStudent?: boolean;
-}
+function ChatPageInner() {
+  const { user, userData } = useAuth();
+  const searchParams = useSearchParams();
+  const previewParam = searchParams.get("preview");
+  const isPreview = !user && (previewParam === "student" || previewParam === "tutor");
+  const isTutor = userData ? userData.role === "tutor" : previewParam === "tutor";
 
-export default function ChatPage() {
-  const { user, userData, loading: authLoading } = useAuth();
-  
-  const [threads, setThreads] = useState<ChatThread[]>([]);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputText, setInputText] = useState("");
-  const [sending, setSending] = useState(false);
+  const [threads, setThreads] = useState<DemoChatThread[]>(() =>
+    isPreview ? createDemoChatThreads() : []
+  );
+  const [previewMessagesMap, setPreviewMessagesMap] = useState<
+    Record<string, DemoChatMessage[]>
+  >(() => (isPreview ? createDemoChatMessagesMap() : {}));
+  const [liveMessages, setLiveMessages] = useState<DemoChatMessage[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(() => {
+    if (!isPreview) return null;
+    return isTutor ? "chat_stu-amara" : "chat_stu-amara";
+  });
+  const [tab, setTab] = useState<"active" | "archived">("active");
   const [searchQuery, setSearchQuery] = useState("");
-  const [chatTab, setChatTab] = useState<"active" | "archived">("active");
-  const [actionLoading, setActionLoading] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [showMobileChatWindow, setShowMobileChatWindow] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [mobileShowMessages, setMobileShowMessages] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const isTutor = userData?.role === "tutor";
-  const tutorWhatsAppNumber = (process.env.NEXT_PUBLIC_TUTOR_WHATSAPP || "2348000000000").replace(/[^0-9]/g, '');
+  const activeMessages = useMemo(() => {
+    if (isPreview) {
+      return activeThreadId ? previewMessagesMap[activeThreadId] || [] : [];
+    }
+    return liveMessages;
+  }, [isPreview, activeThreadId, previewMessagesMap, liveMessages]);
 
-  // Auto-scroll to bottom of messages
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
+  // Real Firestore Threads Listener
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  // Load threads
-  useEffect(() => {
-    if (!user || !userData) return;
+    if (isPreview || !user || !userData || !db) return;
 
     if (isTutor) {
-      // Tutor sees all chat threads or student bookings
       const q = query(collection(db, "chats"));
-      const unsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          const fetched = snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-          })) as ChatThread[];
+      const unsub = onSnapshot(q, (snapshot) => {
+        const list = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        })) as DemoChatThread[];
+        list.sort(
+          (a, b) =>
+            new Date(b.lastMessageTime || 0).getTime() -
+            new Date(a.lastMessageTime || 0).getTime()
+        );
+        setThreads(list);
+        setActiveThreadId((prev) => prev || list.find((t) => !t.archived)?.id || list[0]?.id || null);
+      });
+      return () => unsub();
+    }
 
-          setThreads(fetched);
-        },
-        (error) => {
-          console.warn("Chat threads snapshot error (check Firestore Security Rules):", error);
-        }
-      );
-      return () => unsubscribe();
-    } else {
-      // Student: Default single thread with main instructor
-      const studentChatId = `chat_${user.uid}`;
-      setActiveThreadId(studentChatId);
-
-      // Ensure thread document exists in Firestore
-      const threadRef = doc(db, "chats", studentChatId);
-      setDoc(threadRef, {
-        id: studentChatId,
+    // Student single thread
+    const threadId = `chat_${user.uid}`;
+    const threadRef = doc(db, "chats", threadId);
+    setDoc(
+      threadRef,
+      {
         studentId: user.uid,
-        studentName: userData.displayName || userData.fullName || user.displayName || "Student",
+        studentName: userData.displayName || userData.fullName || user.email || "Student",
         studentEmail: user.email || "",
         tutorId: "tutor_cubicle",
-        tutorName: "Certified Instructor",
-        updatedAt: new Date().toISOString()
-      }, { merge: true }).catch((err) => {
-        console.warn("Thread init catch (check Firestore Security Rules):", err);
-      });
-    }
-  }, [user, userData, isTutor]);
+        tutorName: "Cubicle Instructor",
+      },
+      { merge: true }
+    ).catch((err) => console.error("Failed initializing student chat:", err));
 
-  // Filter threads by active tab & search
-  const activeThreads = threads.filter(t => !t.archived);
-  const archivedThreads = threads.filter(t => Boolean(t.archived));
-  const currentTabThreads = chatTab === "active" ? activeThreads : archivedThreads;
-
-  const filteredThreads = currentTabThreads.filter(t => 
-    t.studentName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    t.studentEmail?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  // Auto-select first thread in active tab if current selection is invalid
-  useEffect(() => {
-    if (isTutor) {
-      const isCurrentInTab = filteredThreads.some(t => t.id === activeThreadId);
-      if (!isCurrentInTab) {
-        if (filteredThreads.length > 0) {
-          setActiveThreadId(filteredThreads[0].id);
-        } else {
-          setActiveThreadId(null);
-        }
+    const unsub = onSnapshot(threadRef, (snap) => {
+      if (snap.exists()) {
+        const t = { id: snap.id, ...snap.data() } as DemoChatThread;
+        setThreads([t]);
+        setActiveThreadId(t.id);
       }
-    }
-  }, [chatTab, threads, isTutor]);
+    });
+    return () => unsub();
+  }, [user, userData, isTutor, isPreview]);
 
-  // Listen to messages for the active thread
+  // Real Firestore Messages Listener
   useEffect(() => {
-    if (!activeThreadId) {
-      setMessages([]);
-      return;
-    }
+    if (isPreview || !activeThreadId || !db) return;
 
-    const messagesQuery = query(
+    const q = query(
       collection(db, "chats", activeThreadId, "messages"),
       orderBy("createdAt", "asc")
     );
+    const unsub = onSnapshot(q, (snapshot) => {
+      const msgs = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      })) as DemoChatMessage[];
+      setLiveMessages(msgs);
+    });
+    return () => unsub();
+  }, [activeThreadId, isPreview]);
 
-    const unsubscribe = onSnapshot(
-      messagesQuery,
-      (snapshot) => {
-        const msgs = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        })) as Message[];
-        setMessages(msgs);
-      },
-      (error) => {
-        console.warn("Messages stream snapshot error (check Firestore Security Rules):", error);
-      }
-    );
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [activeMessages.length, activeThreadId]);
 
-    return () => unsubscribe();
-  }, [activeThreadId]);
+  const filteredThreads = useMemo(() => {
+    return threads.filter((t) => {
+      const matchesTab = tab === "archived" ? Boolean(t.archived) : !t.archived;
+      if (!matchesTab) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        (t.studentName || "").toLowerCase().includes(q) ||
+        (t.studentEmail || "").toLowerCase().includes(q) ||
+        (t.lastMessage || "").toLowerCase().includes(q)
+      );
+    });
+  }, [threads, tab, searchQuery]);
 
-  const handleToggleArchive = async (threadId: string, isCurrentlyArchived: boolean) => {
-    setActionLoading(true);
-    try {
-      const res = await fetch("/api/tutor/chat/archive", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ threadId, archived: !isCurrentlyArchived }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to update thread archive state");
+  const activeThread = useMemo(
+    () => threads.find((t) => t.id === activeThreadId) || null,
+    [threads, activeThreadId]
+  );
 
-      toast.success(!isCurrentlyArchived ? "Thread moved to Archived tab" : "Thread restored to Active Messages");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to update thread");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDeletePermanently = async () => {
-    if (!activeThreadId) return;
-    setActionLoading(true);
-    try {
-      const res = await fetch("/api/tutor/chat/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ threadId: activeThreadId }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to delete thread");
-
-      toast.success("Chat thread and message history permanently deleted!");
-      setDeleteConfirmOpen(false);
-      setActiveThreadId(null);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to delete thread");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !user || !activeThreadId) return;
+    const text = draft.trim();
+    if (!text || !activeThreadId) return;
 
-    const messageText = inputText.trim();
-    setInputText("");
+    const nowIso = new Date().toISOString();
+
+    if (isPreview) {
+      const newMsg: DemoChatMessage = {
+        id: `msg-${Date.now()}`,
+        senderId: isTutor ? "preview-tutor-claire" : "stu-amara",
+        senderName: isTutor ? "Claire Dubois" : "Amara Okafor",
+        senderRole: isTutor ? "tutor" : "student",
+        text,
+        createdAt: nowIso,
+      };
+      setPreviewMessagesMap((prev) => ({
+        ...prev,
+        [activeThreadId]: [...(prev[activeThreadId] || []), newMsg],
+      }));
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === activeThreadId
+            ? { ...t, lastMessage: text, lastMessageTime: nowIso }
+            : t
+        )
+      );
+      setDraft("");
+      return;
+    }
+
+    if (!user || !userData) return;
     setSending(true);
-
     try {
-      const senderName = userData?.displayName || userData?.fullName || user.displayName || (isTutor ? "Instructor" : "Student");
-      const senderRole = isTutor ? "tutor" : "student";
-
-      // 1. Add to messages subcollection
+      const senderName =
+        userData.displayName || userData.fullName || user.email || "User";
       await addDoc(collection(db, "chats", activeThreadId, "messages"), {
         senderId: user.uid,
         senderName,
-        senderRole,
-        text: messageText,
-        createdAt: new Date().toISOString(),
+        senderRole: isTutor ? "tutor" : "student",
+        text,
+        createdAt: nowIso,
       });
 
-      // 2. Update thread lastMessage & timestamp
-      await setDoc(doc(db, "chats", activeThreadId), {
-        lastMessage: messageText,
-        lastMessageTime: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }, { merge: true });
+      await updateDoc(doc(db, "chats", activeThreadId), {
+        lastMessage: text,
+        lastMessageTime: nowIso,
+      });
 
-      // 3. Dispatch in-app notification to recipient
       const recipientId = isTutor
-        ? activeThread?.studentId || activeThreadId.replace("chat_", "")
+        ? activeThread?.studentId || ""
         : "tutor_cubicle";
-
-      await sendAppNotification({
-        userId: recipientId,
-        title: `New message from ${senderName}`,
-        message: messageText.length > 80 ? `${messageText.slice(0, 80)}...` : messageText,
-        type: "chat",
-        link: "/dashboard/chat",
-      });
-
-    } catch (error) {
-      console.error("Failed to send message:", error);
-      toast.error("Failed to send message. Please try again.");
+      if (recipientId) {
+        await sendAppNotification({
+          userId: recipientId,
+          title: `New message from ${senderName}`,
+          message: text.slice(0, 90),
+          type: "chat",
+          link: "/dashboard/chat",
+        });
+      }
+      setDraft("");
+    } catch {
+      toast.error("Failed to send message.");
     } finally {
       setSending(false);
     }
   };
 
-  if (authLoading || !user || !userData) {
-    return (
-      <div className="min-h-[400px] flex items-center justify-center font-body text-text-secondary">
-        <div className="flex items-center gap-3">
-          <div className="w-6 h-6 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
-          <span>Loading chat...</span>
-        </div>
-      </div>
-    );
-  }
+  const handleToggleArchive = async (thread: DemoChatThread) => {
+    const nextArchived = !thread.archived;
+    if (isPreview) {
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === thread.id ? { ...t, archived: nextArchived } : t
+        )
+      );
+      toast.success(nextArchived ? "Conversation archived" : "Restored to inbox");
+      return;
+    }
 
-  const activeThread = threads.find(t => t.id === activeThreadId);
-  const recipientName = isTutor 
-    ? (activeThread?.studentName || "Student")
-    : "Certified Language Instructor";
+    try {
+      const res = await fetch("/api/tutor/chat/archive", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ threadId: thread.id, archived: nextArchived }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(nextArchived ? "Thread archived" : "Thread restored");
+    } catch {
+      toast.error("Failed to update archive state.");
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    const id = deleteTargetId;
+    setDeleteTargetId(null);
+
+    if (isPreview) {
+      setThreads((prev) => prev.filter((t) => t.id !== id));
+      if (activeThreadId === id) setActiveThreadId(null);
+      toast.success("Conversation deleted");
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/tutor/chat/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ threadId: id }),
+      });
+      if (!res.ok) throw new Error();
+      if (activeThreadId === id) setActiveThreadId(null);
+      toast.success("Conversation deleted");
+    } catch {
+      toast.error("Failed to delete conversation.");
+    }
+  };
+
+  const tutorWhatsAppNumber = (
+    process.env.NEXT_PUBLIC_TUTOR_WHATSAPP || "2348000000000"
+  ).replace(/[^0-9]/g, "");
 
   return (
-    <div className="space-y-6">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="max-w-6xl mx-auto w-full space-y-5 pb-10">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-            {isTutor ? "Student Inquiries & Messages" : "Chat with your Instructor"}
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1">
+            Messages
+          </p>
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-[#060f26]">
+            {isTutor ? "Student Messages" : "Tutor Messaging"}
           </h1>
         </div>
 
-        {/* Direct WhatsApp Action */}
         {!isTutor && (
           <a
-            href={`https://wa.me/${tutorWhatsAppNumber}?text=${encodeURIComponent("Hi! I'm reaching out from Cubicle regarding my lessons.")}`}
+            href={`https://wa.me/${tutorWhatsAppNumber}?text=${encodeURIComponent(
+              "Hi, I have a quick question about my Cubicle sessions."
+            )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="tactile-btn btn-tactile-whatsapp inline-flex items-center gap-2 px-4 py-2 rounded-full font-body text-xs font-semibold self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#dce6f8] hover:border-[#0040c1] text-xs font-semibold text-[#060f26] transition-colors self-start sm:self-auto"
           >
-            <HugeIcon name="comment" size={16} />
-            <span>Open in WhatsApp</span>
+            <span>WhatsApp Handoff</span>
+            <ExternalLink className="w-3.5 h-3.5 text-[#0040c1]" />
           </a>
         )}
       </div>
 
-      {/* Main Chat Canvas */}
-      <div className="tactile-card rounded-[24px] sm:rounded-[28px] overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-190px)] md:h-[680px]">
-        
-        {/* Left: Tutor Student Thread List (Only shown for Tutor) */}
+      {/* Main Split Messaging Studio */}
+      <div className="bg-white border border-[#dce6f8] rounded-[26px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px] max-h-[74vh]">
+        {/* Left Midnight-Cobalt Thread Rail (Shown for Tutor, or compact contact card for Student) */}
         {isTutor && (
-          <div className={`md:col-span-4 border-r border-border-light flex flex-col h-full bg-surface-near-white ${
-            showMobileChatWindow ? "hidden md:flex" : "flex"
-          }`}>
-            
-            {/* Active vs Archived Tab Controls */}
-            <div className="p-3 border-b border-border-light flex items-center justify-between gap-1 bg-white">
-              <button
-                onClick={() => setChatTab("active")}
-                className={`flex-1 py-1.5 px-3 rounded-xl font-body text-xs font-semibold transition-all ${
-                  chatTab === "active"
-                    ? "bg-accent-blue text-white shadow-xs"
-                    : "text-text-secondary hover:text-text-primary hover:bg-surface-near-white"
-                }`}
-              >
-                Active ({activeThreads.length})
-              </button>
-              <button
-                onClick={() => setChatTab("archived")}
-                className={`flex-1 py-1.5 px-3 rounded-xl font-body text-xs font-semibold transition-all ${
-                  chatTab === "archived"
-                    ? "bg-accent-blue text-white shadow-xs"
-                    : "text-text-secondary hover:text-text-primary hover:bg-surface-near-white"
-                }`}
-              >
-                Archived ({archivedThreads.length})
-              </button>
+          <aside
+            className={`lg:col-span-4 bg-[#060f26] text-white flex flex-col border-r border-[#172b59] ${
+              mobileShowMessages ? "hidden lg:flex" : "flex"
+            }`}
+          >
+            <div className="p-4 space-y-3 border-b border-white/10">
+              <div className="relative">
+                <Search className="w-4 h-4 text-[#7a96c6] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search student threads..."
+                  aria-label="Search student threads"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/8 border border-white/10 text-xs text-white placeholder:text-[#7a96c6] focus:outline-none focus:border-[#2970ff]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/6">
+                {(["active", "archived"] as const).map((t) => {
+                  const selected = tab === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTab(t)}
+                      className={`relative py-1.5 rounded-lg text-[11px] font-semibold capitalize transition-colors cursor-pointer ${
+                        selected ? "text-white" : "text-[#8ba7d6] hover:text-white"
+                      }`}
+                    >
+                      {selected && (
+                        <motion.span
+                          layoutId="chat-rail-tab"
+                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-lg bg-[#2970ff]"
+                        />
+                      )}
+                      <span className="relative z-10">{t}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="p-3 border-b border-border-light">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search students..."
-                className="w-full px-3 py-2 rounded-xl border border-border-light bg-white font-body text-xs text-text-primary placeholder:text-text-subtle focus:border-accent-blue transition-colors"
-              />
-            </div>
-
-            <div className="flex-1 overflow-y-auto divide-y divide-border-light">
+            <div className="flex-1 overflow-y-auto divide-y divide-white/8">
               {filteredThreads.length === 0 ? (
-                <div className="p-8 text-center text-text-secondary text-xs">
-                  {chatTab === "active" ? "No active student conversations." : "No archived or deleted student conversations."}
+                <div className="p-8 text-center text-xs text-[#7a96c6]">
+                  No {tab} conversations.
                 </div>
               ) : (
                 filteredThreads.map((thread) => {
-                  const isActive = thread.id === activeThreadId;
+                  const selected = thread.id === activeThreadId;
                   return (
                     <button
                       key={thread.id}
+                      type="button"
                       onClick={() => {
                         setActiveThreadId(thread.id);
-                        setShowMobileChatWindow(true);
+                        setMobileShowMessages(true);
                       }}
-                      className={`w-full p-4 text-left transition-colors flex items-center gap-3 ${
-                        isActive ? "bg-white border-l-4 border-l-accent-blue shadow-2xs" : "hover:bg-surface-muted"
+                      className={`w-full text-left p-4 transition-colors cursor-pointer relative ${
+                        selected
+                          ? "bg-[#112452]"
+                          : "hover:bg-white/5"
                       }`}
                     >
-                      <div className="w-10 h-10 rounded-full bg-accent-blue/10 border border-accent-blue/20 text-accent-blue flex items-center justify-center font-heading font-bold text-sm shrink-0">
-                        {thread.studentName?.charAt(0) || "S"}
+                      {selected && (
+                        <motion.span
+                          layoutId="chat-active-thread-bar"
+                          className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#2970ff]"
+                        />
+                      )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-heading text-sm font-bold text-white truncate">
+                          {thread.studentName}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#7a96c6] shrink-0 tabular-nums">
+                          {formatShortTime(thread.lastMessageTime)}
+                        </span>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="font-heading font-bold text-xs text-text-primary truncate">
-                            {thread.studentName}
-                          </p>
-                          {thread.isDeletedStudent && (
-                            <span className="px-1.5 py-0.5 bg-red-500/10 text-red-600 rounded text-[9px] font-bold uppercase shrink-0">
-                              Deleted
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-body text-[11px] text-text-secondary truncate mt-0.5">
-                          {thread.lastMessage || "No messages yet"}
-                        </p>
-                      </div>
+                      <p className="text-xs text-[#9eb6de] truncate mt-1">
+                        {thread.lastMessage || "No messages yet"}
+                      </p>
                     </button>
                   );
                 })
               )}
             </div>
-          </div>
+          </aside>
         )}
 
-        {/* Right / Main: Chat Conversation Window */}
-        <div className={`${isTutor ? "md:col-span-8" : "col-span-12"} flex flex-col h-full bg-white ${
-          isTutor && !showMobileChatWindow ? "hidden md:flex" : "flex"
-        }`}>
-          
+        {/* Right Conversation Canvas */}
+        <section
+          className={`${
+            isTutor ? "lg:col-span-8" : "lg:col-span-12"
+          } flex flex-col bg-[#f8fbff] ${
+            isTutor && !mobileShowMessages ? "hidden lg:flex" : "flex"
+          }`}
+        >
           {/* Thread Header */}
-          <div className="px-6 py-4 border-b border-border-light flex items-center justify-between bg-surface-near-white shrink-0">
-            <div className="flex items-center gap-3">
+          <div className="px-5 py-4 bg-white border-b border-[#e3ecfb] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               {isTutor && (
                 <button
                   type="button"
-                  onClick={() => setShowMobileChatWindow(false)}
-                  className="md:hidden px-2.5 py-1 text-text-secondary hover:text-text-primary rounded-xl bg-white border border-border-light flex items-center gap-1 font-body text-xs font-semibold shrink-0"
+                  onClick={() => setMobileShowMessages(false)}
+                  aria-label="Back to thread list"
+                  className="lg:hidden p-2 rounded-lg border border-[#dce6f8] text-[#060f26] cursor-pointer"
                 >
-                  <HugeIcon name="chevron-left" size={14} />
-                  <span>Inbox</span>
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
               )}
-              <div className="w-10 h-10 rounded-full bg-accent-blue/10 border border-accent-blue/20 text-accent-blue flex items-center justify-center font-heading font-bold text-sm shrink-0">
-                {recipientName.charAt(0)}
+              <div className="w-10 h-10 rounded-xl bg-[#060f26] text-white font-heading text-sm font-bold flex items-center justify-center shrink-0">
+                {(isTutor
+                  ? activeThread?.studentName || "S"
+                  : activeThread?.tutorName || "C"
+                )
+                  .charAt(0)
+                  .toUpperCase()}
               </div>
               <div className="min-w-0">
-                <h3 className="font-heading font-bold text-sm text-text-primary flex items-center gap-2 truncate">
-                  <span className="truncate">{recipientName}</span>
-                  {activeThread?.isDeletedStudent && (
-                    <span className="px-2 py-0.5 bg-red-500/10 text-red-600 rounded-full text-[10px] font-bold shrink-0">
-                      Account Deleted
-                    </span>
-                  )}
-                </h3>
-                <p className="font-body text-[11px] text-text-secondary truncate">
-                  {isTutor ? (activeThread?.archived ? "Archived Discussion Thread" : "Student Discussion Thread") : "Official Tutor Communication Channel"}
+                <h2 className="font-heading text-base font-bold text-[#060f26] truncate">
+                  {isTutor
+                    ? activeThread?.studentName || "Select a student"
+                    : activeThread?.tutorName || "Claire Dubois · Cubicle Tutor"}
+                </h2>
+                <p className="font-mono text-[11px] text-[#6d7f9c] truncate">
+                  {isTutor
+                    ? activeThread?.studentEmail || "Private 1-on-1 thread"
+                    : "Typical reply under 2 hours · Direct studio inbox"}
                 </p>
               </div>
             </div>
 
-            {/* Action Buttons for Tutor */}
             {isTutor && activeThread && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
-                  onClick={() => handleToggleArchive(activeThread.id, Boolean(activeThread.archived))}
-                  disabled={actionLoading}
-                  className="tactile-btn btn-tactile-secondary px-3 py-1.5 rounded-xl font-body text-xs font-semibold flex items-center gap-1.5"
-                  title={activeThread.archived ? "Move back to Active Messages" : "Archive Thread"}
+                  type="button"
+                  onClick={() => handleToggleArchive(activeThread)}
+                  aria-label={
+                    activeThread.archived
+                      ? `Restore ${activeThread.studentName}`
+                      : `Archive ${activeThread.studentName}`
+                  }
+                  className="p-2 rounded-xl border border-[#dce6f8] hover:border-[#0040c1] text-[#556987] hover:text-[#0040c1] transition-colors cursor-pointer"
                 >
-                  <HugeIcon name="archive" size={14} />
-                  <span className="hidden sm:inline">{activeThread.archived ? "Unarchive" : "Archive"}</span>
+                  {activeThread.archived ? (
+                    <ArchiveRestore className="w-4 h-4" />
+                  ) : (
+                    <Archive className="w-4 h-4" />
+                  )}
                 </button>
                 <button
-                  onClick={() => setDeleteConfirmOpen(true)}
-                  disabled={actionLoading}
-                  className="tactile-btn btn-tactile-danger px-3 py-1.5 rounded-xl font-body text-xs font-semibold flex items-center gap-1.5"
-                  title="Delete Thread Permanently"
+                  type="button"
+                  onClick={() => setDeleteTargetId(activeThread.id)}
+                  aria-label={`Delete conversation with ${activeThread.studentName}`}
+                  className="p-2 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 transition-colors cursor-pointer"
                 >
-                  <HugeIcon name="trash" size={14} />
-                  <span className="hidden sm:inline">Delete</span>
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
-            )}
-
-            {!isTutor && (
-              <Link
-                href="/dashboard/schedule"
-                className="text-xs font-semibold text-text-secondary hover:text-accent-blue flex items-center gap-1"
-              >
-                <HugeIcon name="calendar" size={14} />
-                <span className="hidden sm:inline">View Schedule</span>
-              </Link>
             )}
           </div>
 
-          {/* Messages Stream */}
-          <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-surface-near-white/40">
-            {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-8 text-text-secondary">
-                <div className="w-12 h-12 rounded-2xl bg-accent-blue/10 text-accent-blue flex items-center justify-center mb-3">
-                  <HugeIcon name="comment" size={24} />
-                </div>
-                <h4 className="font-heading font-bold text-sm text-text-primary mb-1">Start the Conversation</h4>
-                <p className="font-body text-xs max-w-sm">
-                  Send a message to ask about lesson preparation, homework, schedule adjustments, or learning materials.
+          {/* Messages Viewport */}
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+            {!activeThreadId ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-16">
+                <MessageSquare className="w-8 h-8 text-[#0040c1] mb-3" />
+                <p className="font-heading text-base font-bold text-[#060f26]">
+                  Choose a conversation
+                </p>
+                <p className="text-xs text-[#6d7f9c] mt-1">
+                  Select a student thread from the left rail to read and reply.
+                </p>
+              </div>
+            ) : activeMessages.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center text-center py-16">
+                <MessageSquare className="w-8 h-8 text-[#0040c1] mb-3" />
+                <p className="font-heading text-base font-bold text-[#060f26]">
+                  Start the conversation
+                </p>
+                <p className="text-xs text-[#6d7f9c] mt-1">
+                  Share pre-lesson notes, speaking prompts, or schedule adjustments here.
                 </p>
               </div>
             ) : (
-              messages.map((msg, index) => {
-                const isMine = msg.senderId === user.uid;
+              activeMessages.map((msg) => {
+                const isMine = isTutor
+                  ? msg.senderRole === "tutor"
+                  : msg.senderRole === "student";
                 return (
                   <div
-                    key={msg.id || index}
+                    key={msg.id}
                     className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[75%] px-4 py-3 rounded-2xl text-xs font-body leading-relaxed shadow-2xs ${
+                      className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                         isMine
-                          ? "bg-accent-blue text-white rounded-br-xs"
-                          : "bg-white text-text-primary border border-border-light rounded-bl-xs"
+                          ? "bg-[#0040c1] text-white rounded-br-sm"
+                          : "bg-white border border-[#dce6f8] text-[#060f26] rounded-bl-sm"
                       }`}
                     >
-                      <p className="font-semibold text-[10px] opacity-75 mb-1">
-                        {isMine ? "You" : msg.senderName}
-                      </p>
-                      <p className="whitespace-pre-wrap">{msg.text}</p>
+                      <p>{msg.text}</p>
                     </div>
-                    <span className="text-[10px] text-text-subtle mt-1 px-1">
-                      {msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now"}
+                    <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#7c8fa8] mt-1 px-1 tabular-nums">
+                      <Clock className="w-2.5 h-2.5" />
+                      {msg.senderName} · {formatShortTime(msg.createdAt)}
                     </span>
                   </div>
                 );
@@ -498,78 +536,56 @@ export default function ChatPage() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Message Composer with Responsive Multi-Line Textarea */}
-          <form onSubmit={handleSendMessage} className="p-4 border-t border-border-light bg-white flex items-end gap-2 shrink-0">
-            <textarea
-              rows={1}
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={(e) => {
-                const isDesktop = typeof window !== "undefined" && window.innerWidth >= 1024;
-                if (e.key === "Enter") {
-                  if (isDesktop) {
-                    if (!e.shiftKey) {
-                      e.preventDefault();
-                      handleSendMessage(e as unknown as React.FormEvent);
-                    }
-                  }
-                  // On Mobile & Tablet: Enter key creates a new line by default
-                }
-              }}
-              placeholder="Type your message... (Shift+Enter for new line on desktop)"
-              className="flex-1 px-4 py-3 rounded-2xl border border-border-light bg-surface-near-white font-body text-xs text-text-primary placeholder:text-text-subtle focus:border-accent-blue transition-colors resize-none min-h-[44px] max-h-[120px]"
+          {/* Composer */}
+          <form
+            onSubmit={handleSend}
+            className="p-4 bg-white border-t border-[#e3ecfb] flex items-center gap-2.5"
+          >
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              disabled={!activeThreadId || sending}
+              placeholder="Write a message to your studio channel..."
+              aria-label="Message input"
+              className="flex-1 px-4 py-3 rounded-xl bg-[#f6f9ff] border border-[#dce6f8] text-sm text-[#060f26] placeholder:text-[#7c8fa8] focus:outline-none focus:border-[#0040c1] disabled:opacity-50"
             />
             <button
               type="submit"
-              disabled={sending || !inputText.trim()}
-              className="tactile-btn btn-tactile-primary px-5 py-3 rounded-2xl font-body text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 shadow-xs shrink-0 h-[44px]"
+              disabled={!draft.trim() || !activeThreadId || sending}
+              aria-label="Send message"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
-              <span>Send</span>
-              <HugeIcon name="arrow-right" size={14} />
+              <Send className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Send</span>
             </button>
           </form>
-
-        </div>
-
+        </section>
       </div>
 
-      {/* Delete Confirmation Modal */}
-      {deleteConfirmOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
-          <div className="tactile-card rounded-[24px] max-w-md w-full p-6 space-y-4 shadow-xl">
-            <div className="w-12 h-12 rounded-2xl bg-red-500/10 text-red-600 flex items-center justify-center">
-              <HugeIcon name="trash" size={24} />
-            </div>
-            <div>
-              <h3 className="font-heading text-lg font-bold text-text-primary">
-                Delete Chat Thread Permanently?
-              </h3>
-              <p className="font-body text-xs text-text-secondary mt-1 leading-relaxed">
-                Are you sure you want to delete this thread with <strong className="text-text-primary">{recipientName}</strong>? All message logs and history will be permanently erased. This action cannot be undone.
-              </p>
-            </div>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeleteConfirmOpen(false)}
-                disabled={actionLoading}
-                className="tactile-btn btn-tactile-secondary px-4 py-2 rounded-xl font-body text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeletePermanently}
-                disabled={actionLoading}
-                className="tactile-btn btn-tactile-danger px-4 py-2 rounded-xl font-body text-xs font-semibold shadow-xs"
-              >
-                {actionLoading ? "Deleting..." : "Yes, Delete Permanently"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      <ConfirmationModal
+        isOpen={Boolean(deleteTargetId)}
+        title="Delete conversation?"
+        description="This permanently removes the thread and its message history."
+        confirmText="Delete Thread"
+        variant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-24 flex items-center justify-center">
+          <div className="w-5 h-5 border-2 border-[#0040c1] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <ChatPageInner />
+    </Suspense>
   );
 }

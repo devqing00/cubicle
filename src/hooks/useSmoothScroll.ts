@@ -1,44 +1,47 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
+const DASHBOARD_PREFIXES = ["/dashboard", "/admin", "/tutor"];
 
 export function useSmoothScroll() {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // 1. Initialize Lenis smooth scroll
+    // Respect reduced motion preference
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    // Keep dense operational dashboards using native scroll; enable buttery Lenis inertia on marketing pages
+    if (DASHBOARD_PREFIXES.some((prefix) => pathname?.startsWith(prefix))) {
+      return;
+    }
+
     const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // smooth exponential ease
+      lerp: 0.075,
       orientation: "vertical",
+      gestureOrientation: "vertical",
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.5,
+      wheelMultiplier: 1.05,
+      touchMultiplier: 1.6,
+      anchors: true,
     });
 
-    // 2. Sync Lenis scroll position to ScrollTrigger
-    lenis.on("scroll", ScrollTrigger.update);
-
-    // 3. Drive Lenis via GSAP ticker so both run on the same requestAnimationFrame tick
-    const updateTicker = (time: number) => {
-      lenis.raf(time * 1000);
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
     };
-
-    gsap.ticker.add(updateTicker);
-    // Crucial: disable lagSmoothing so scrubbed timelines do not stutter on tab switch
-    gsap.ticker.lagSmoothing(0);
+    rafId = requestAnimationFrame(raf);
 
     return () => {
-      gsap.ticker.remove(updateTicker);
+      cancelAnimationFrame(rafId);
       lenis.destroy();
     };
-  }, []);
+  }, [pathname]);
 }
-
