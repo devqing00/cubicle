@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import Image, { type StaticImageData } from "next/image";
 import { motion } from "motion/react";
-import { MoveHorizontal, Mic, VolumeX } from "lucide-react";
+import { MoveHorizontal, Mic, VolumeX } from "@/components/ui/CubicleIcons";
 import { computeImmersionComparison } from "@/lib/marketing-data";
 
 interface ImmersionSplitLensProps {
@@ -54,7 +54,7 @@ export function ImmersionSplitLens({ studioImage }: ImmersionSplitLensProps) {
         onPointerCancel={() => {
           draggingRef.current = false;
         }}
-        className="relative w-full min-h-[380px] lg:min-h-[450px] rounded-[32px] overflow-hidden bg-[#060f26] select-none touch-none shadow-[0_28px_72px_rgba(6,15,38,0.18)] cursor-ew-resize"
+        className="relative w-full min-h-[380px] lg:min-h-[450px] rounded-[32px] overflow-hidden cubicle-surface-midnight select-none touch-none cursor-ew-resize"
       >
         {/* Base Layer (Right / Revealed): Live 1-on-1 Cubicle Room */}
         <div className="absolute inset-0">
@@ -162,7 +162,7 @@ export function ImmersionSplitLens({ studioImage }: ImmersionSplitLensProps) {
       <div className="rounded-[24px] bg-[#f3f7ff] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-5">
           <div>
-            <p className="text-[11px] text-[#71717a]">Active Speaking Ratio</p>
+            <p className="text-[11px] text-[#71717a]">Active Speaking</p>
             <p
               data-testid="immersion-spoken-ratio"
               className="font-heading text-2xl font-semibold text-[#0040c1] tabular-nums leading-tight"
@@ -172,7 +172,7 @@ export function ImmersionSplitLens({ studioImage }: ImmersionSplitLensProps) {
           </div>
           <div className="h-8 w-px bg-[#dbe6fb]" aria-hidden="true" />
           <div>
-            <p className="text-[11px] text-[#71717a]">Spoken Words / Month</p>
+            <p className="text-[11px] text-[#71717a]">Words / Month</p>
             <p className="font-heading text-2xl font-semibold text-[#171717] tabular-nums leading-tight">
               {metrics.monthlyWordsSpoken.toLocaleString("en-US")}
             </p>
@@ -194,7 +194,7 @@ export function ImmersionSplitLens({ studioImage }: ImmersionSplitLensProps) {
                   onClick={() => setLiveShare(preset.value)}
                   className={`px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? "bg-[#0040c1] text-white"
+                      ? "cubicle-surface-cobalt"
                       : "text-[#52525b] hover:text-[#171717]"
                   }`}
                 >

@@ -26,7 +26,7 @@ import {
   ExternalLink,
   X,
   Layers,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
@@ -38,11 +38,11 @@ import {
 const LANGUAGES = ["All", "French", "Spanish", "German", "English"];
 const FORMATS = [
   { id: "all", label: "All Formats" },
-  { id: "pdf", label: "PDF Blueprint" },
+  { id: "pdf", label: "PDF Guide" },
   { id: "guide", label: "Grammar Guide" },
   { id: "vocab", label: "Vocab Deck" },
   { id: "drive", label: "Drive Folder" },
-  { id: "video", label: "Video Clinic" },
+  { id: "video", label: "Video Lesson" },
 ] as const;
 
 function formatIcon(type: DemoLearningResource["type"]) {
@@ -209,20 +209,15 @@ function ResourcesPageInner() {
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-            Study Materials
-          </p>
-          <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-            Learning Resources
-          </h1>
-        </div>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+          Resources
+        </h1>
 
         {isTutor && (
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Publish Resource</span>
@@ -233,14 +228,11 @@ function ResourcesPageInner() {
       {/* Vault Telemetry Ribbon */}
       <CubicleSpatialSurface
         tone="midnight"
-        className="rounded-2xl bg-[#060f26] border border-[#193064] p-5 sm:p-6 text-white"
+        className="rounded-2xl cubicle-surface-midnight p-5 sm:p-6"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
-              Library Breakdown
-            </p>
-            <p className="font-heading text-lg font-bold text-white mt-0.5 tabular-nums">
+            <p className="font-heading text-lg font-bold text-white tabular-nums">
               {resources.length} Study Guides &amp; Files
             </p>
           </div>
@@ -297,7 +289,7 @@ function ResourcesPageInner() {
                   onClick={() => setLanguageFilter(lang)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#060f26] text-white"
+                      ? "cubicle-surface-cobalt"
                       : "text-[#556987] hover:text-[#060f26]"
                   }`}
                 >
@@ -336,10 +328,10 @@ function ResourcesPageInner() {
         <div className="bg-white border border-[#dce6f8] rounded-[24px] p-12 text-center">
           <BookOpen className="w-8 h-8 text-[#0040c1] mx-auto mb-3" />
           <h3 className="font-heading text-lg font-bold text-[#060f26]">
-            No matching study assets
+            No matching resources
           </h3>
           <p className="text-xs text-[#6d7f9c] mt-1">
-            Try clearing your search or switching the language track filter.
+            Try clearing your search or language filter.
           </p>
         </div>
       ) : (
@@ -377,7 +369,7 @@ function ResourcesPageInner() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0040c1] hover:underline"
                   >
-                    <span>Open Asset</span>
+                    <span>Open</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
 
@@ -409,14 +401,9 @@ function ResourcesPageInner() {
               className="w-full max-w-lg bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
             >
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                    Add Resource
-                  </p>
-                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
-                    Add Study Resource
-                  </h3>
-                </div>
+                <h3 className="font-heading text-xl font-bold text-[#060f26]">
+                  Add Resource
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -433,7 +420,7 @@ function ResourcesPageInner() {
                     htmlFor="res-title"
                     className="block text-xs font-semibold text-[#060f26] mb-1.5"
                   >
-                    Asset Title
+                    Title
                   </label>
                   <input
                     id="res-title"
@@ -520,11 +507,11 @@ function ResourcesPageInner() {
                       }
                       className="w-full px-3 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
                     >
-                      <option value="pdf">PDF Blueprint</option>
+                      <option value="pdf">PDF Guide</option>
                       <option value="guide">Grammar Guide</option>
                       <option value="vocab">Vocab Deck</option>
                       <option value="drive">Drive Folder</option>
-                      <option value="video">Video Clinic</option>
+                      <option value="video">Video Lesson</option>
                     </select>
                   </div>
                 </div>
@@ -558,7 +545,7 @@ function ResourcesPageInner() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {submitting ? "Publishing..." : "Publish Resource"}
                   </button>

@@ -27,24 +27,21 @@ export default function CTASection() {
             </ScrollParallax>
 
             <div className="relative z-10 max-w-2xl space-y-4">
-              <p className="text-xs font-medium uppercase tracking-[0.08em] text-blue-200">
-                Begin Fluency Today
-              </p>
               <h2
                 className="font-heading text-3xl sm:text-5xl font-medium text-white tracking-[-0.03em] leading-[1.1]"
                 style={{ textWrap: "balance" }}
               >
-                Your First Fluent Conversation Starts Here
+                Ready for your first lesson?
               </h2>
               <p className="text-sm sm:text-base text-blue-100 max-w-xl leading-relaxed">
-                Book your free 30-minute trial lesson on Google Meet—no card details required, instant confirmation.
+                Book a free 30-minute trial on Google Meet. No card required.
               </p>
             </div>
 
             <div className="relative z-10 flex flex-wrap items-center gap-4 shrink-0">
               <FizensPillButton
                 href="/signup?redirect=/dashboard/book"
-                label="Claim Free Trial"
+                label="Book Free Trial"
                 variant="white"
               />
 
@@ -52,7 +49,7 @@ export default function CTASection() {
                 href="/contact"
                 className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/30 text-white hover:bg-white/10 text-sm font-medium transition-all hover:-translate-y-0.5 whitespace-nowrap shrink-0"
               >
-                <RollingText text="Talk to Us" />
+                <RollingText text="Contact Us" />
               </Link>
             </div>
           </div>

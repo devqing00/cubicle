@@ -19,32 +19,23 @@ export default function Logo({
   href = "/",
   className = "",
 }: LogoProps) {
-  // CSS filter to transform the original blue logo into pure black or pure white if requested
-  const filterStyle =
-    variant === "black"
-      ? { filter: "brightness(0)" }
-      : variant === "white"
-      ? { filter: "brightness(0) invert(1)" }
-      : {};
-
-  const exactWidth = Math.round((size * 977) / 1024);
-
   const logoContent = (
     <div className={`inline-flex items-center gap-2.5 group cursor-pointer ${className}`}>
       <div className="relative flex items-center justify-center shrink-0">
         <Image
-          src="/images/cubicle_logo.png"
+          src="/images/cubicle-logo.png"
           alt="Cubicle Logo"
-          width={exactWidth}
+          width={size}
           height={size}
-          style={{ ...filterStyle, width: `${exactWidth}px`, height: `${size}px` }}
-          className="object-contain transition-transform group-hover:scale-105"
+          unoptimized
+          style={{ width: `${size}px`, height: `${size}px` }}
+          className="object-contain block transition-transform group-hover:scale-105"
           priority
         />
       </div>
       {showText && (
         <span
-          className={`font-heading font-bold text-lg tracking-tight transition-colors ${
+          className={`font-heading font-bold text-lg leading-none tracking-tight transition-colors ${
             variant === "white"
               ? "text-white"
               : variant === "black"

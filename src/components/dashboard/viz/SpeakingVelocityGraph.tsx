@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowUpRight, Calendar, Clock } from "lucide-react";
+import { ArrowUpRight, Calendar, Clock } from "@/components/ui/CubicleIcons";
 import type { SpeakingDataPoint, TimeRange } from "@/lib/dashboard-analytics";
 
 interface SpeakingVelocityGraphProps {
@@ -95,7 +95,7 @@ export function SpeakingVelocityGraph({
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0040c1]">
-            Speaking Hours · {range === "7d" ? "Last 7 Days" : "30-Day Rolling"}
+            Speaking Hours
           </p>
           <div className="mt-2 flex items-baseline gap-3 flex-wrap">
             <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26] tabular-nums">
@@ -135,7 +135,7 @@ export function SpeakingVelocityGraph({
                   <motion.span
                     layoutId="student-velocity-range"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[#060f26]"
+                    className="absolute inset-0 rounded-full cubicle-btn-dark"
                   />
                 )}
                 <span className="relative z-10 uppercase tracking-wider font-mono text-[11px]">
@@ -331,8 +331,7 @@ export function SpeakingVelocityGraph({
           </div>
 
           {/* Interactive Scrub Strip (Keyboard-accessible buttons for each bucket) */}
-          <div className="mt-3 pt-3.5 border-t border-[#ebf1fc] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="mt-3 pt-3.5 border-t border-[#ebf1fc] flex flex-wrap items-center gap-1.5">
               {data.map((pt, idx) => {
                 const selected = activeIndex === idx;
                 return (
@@ -344,7 +343,7 @@ export function SpeakingVelocityGraph({
                     }
                     className={`px-2.5 py-1 rounded-lg font-mono text-[11px] tabular-nums transition-colors cursor-pointer ${
                       selected
-                        ? "bg-[#060f26] text-white"
+                        ? "cubicle-surface-cobalt"
                         : "text-[#52607a] hover:bg-[#eff4ff] hover:text-[#0040c1]"
                     }`}
                   >
@@ -352,10 +351,6 @@ export function SpeakingVelocityGraph({
                   </button>
                 );
               })}
-            </div>
-            <span className="font-mono text-[11px] text-[#7c8ba6]">
-              Click any window to lock readout
-            </span>
           </div>
         </div>
       ) : (
@@ -364,14 +359,11 @@ export function SpeakingVelocityGraph({
             <Clock className="w-5 h-5" />
           </div>
           <h3 className="font-heading text-base font-bold text-[#060f26]">
-            No speaking hours logged in this window
+            No completed lessons in this period
           </h3>
-          <p className="text-xs text-[#52607a] max-w-md mt-1 leading-relaxed">
-            Your speaking hours chart updates automatically as you complete live lessons.
-          </p>
           <Link
             href="/dashboard/book"
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#060f26] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0040c1] transition-colors"
+            className="mt-4 inline-flex items-center gap-2 rounded-full cubicle-btn-dark px-5 py-2.5 text-xs font-semibold transition-colors"
           >
             <Calendar className="w-3.5 h-3.5" />
             <span>Schedule Next Session</span>

@@ -19,7 +19,7 @@ import {
   Users,
   Video,
   X,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { signOut } from "firebase/auth";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
@@ -91,17 +91,13 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       userData.role === "tutor" &&
       studentOnlyRoutes.some((route) => pathname.startsWith(route))
     ) {
-      toast.error(
-        "Access restricted: Booking & student features are reserved for student accounts."
-      );
+      toast.error("This page is for student accounts only.");
       router.replace("/dashboard");
     } else if (
       userData.role !== "tutor" &&
       tutorOnlyRoutes.some((route) => pathname.startsWith(route))
     ) {
-      toast.error(
-        "Access restricted: Instructor management controls are reserved for tutors."
-      );
+      toast.error("This page is for tutors only.");
       router.replace("/dashboard");
     }
   }, [userData, pathname, router]);
@@ -202,7 +198,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
       {/* Architectural Midnight-Cobalt Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col justify-between bg-[#060f26] text-white h-screen shrink-0 z-40 transition-all duration-300 border-r border-white/10 relative overflow-hidden ${
+        className={`hidden md:flex flex-col justify-between cubicle-sidebar-midnight h-screen shrink-0 z-40 transition-all duration-300 relative overflow-hidden ${
           collapsed
             ? "w-[76px] sticky top-0"
             : "w-[252px] fixed lg:sticky top-0 left-0 shadow-2xl lg:shadow-none"
@@ -252,7 +248,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           {!collapsed && (
             <div className="px-5 pt-5 pb-2">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
-                {isTutor ? "Instructor Console" : "Student Studio"}
+                {isTutor ? "Tutor" : "Student"}
               </span>
             </div>
           )}
@@ -282,7 +278,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                     <motion.span
                       layoutId="dashboard-sidebar-active"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-xl bg-[#0040c1] border border-[#4f8bff]/40"
+                      className="absolute inset-0 rounded-xl cubicle-surface-cobalt"
                     />
                   )}
                   <Icon
@@ -308,7 +304,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               href={withPreviewHref("/dashboard/settings")}
               className="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-white/[0.06] transition-colors"
             >
-              <div className="w-8 h-8 rounded-lg bg-[#2970ff] text-white font-heading font-bold text-xs flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg cubicle-surface-cobalt font-heading font-bold text-xs flex items-center justify-center shrink-0">
                 {avatarInitial}
               </div>
               <div className="min-w-0">
@@ -344,7 +340,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           {/* Left: Breadcrumb Trail */}
           <div className="flex items-center gap-2 text-xs min-w-0">
             <span className="font-mono uppercase tracking-[0.12em] text-[#64748b] text-[11px] whitespace-nowrap">
-              {isTutor ? "Instructor Portal" : "Student Studio"}
+              {isTutor ? "Tutor" : "Student"}
             </span>
             <span className="text-[#c4d3ee]">/</span>
             <span className="font-heading font-bold text-[#060f26] truncate">
@@ -363,7 +359,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                   href="/dashboard?preview=student"
                   className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     !isTutor
-                      ? "bg-[#060f26] text-white"
+                      ? "cubicle-surface-cobalt"
                       : "text-[#52607a] hover:text-[#060f26]"
                   }`}
                 >
@@ -373,7 +369,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                   href="/dashboard?preview=tutor"
                   className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     isTutor
-                      ? "bg-[#060f26] text-white"
+                      ? "cubicle-surface-cobalt"
                       : "text-[#52607a] hover:text-[#060f26]"
                   }`}
                 >
@@ -389,7 +385,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               className="flex items-center gap-2.5 rounded-full pr-2 hover:opacity-85 transition-opacity whitespace-nowrap"
               title="Profile Settings"
             >
-              <div className="w-8 h-8 rounded-full bg-[#060f26] text-white font-heading font-bold text-xs flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full cubicle-surface-midnight font-heading font-bold text-xs flex items-center justify-center">
                 {avatarInitial}
               </div>
               <span className="text-xs font-semibold text-[#060f26]">
@@ -435,7 +431,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm mx-auto rounded-[24px] bg-[#060f26] border border-white/15 p-4 text-white shadow-2xl space-y-1"
+              className="w-full max-w-sm mx-auto rounded-[24px] cubicle-surface-midnight p-4 space-y-1"
             >
               <div className="px-3 py-2 mb-1 border-b border-white/10 flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7ab2ff]">
@@ -455,7 +451,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold transition-colors ${
                       active
-                        ? "bg-[#0040c1] text-white"
+                        ? "cubicle-surface-cobalt"
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                     }`}
                   >
@@ -497,7 +493,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                 key={item.name}
                 href={withPreviewHref(item.href)}
                 className={`flex flex-col items-center justify-center px-3 py-1.5 rounded-xl transition-colors ${
-                  active ? "text-[#0040c1]" : "text-[#64748b] hover:text-[#060f26]"
+                  active ? "cubicle-pill-ice" : "text-[#64748b] hover:text-[#060f26]"
                 }`}
               >
                 <Icon className="w-[19px] h-[19px]" />

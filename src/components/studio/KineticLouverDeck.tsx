@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowUpRight, Calendar, MessageSquare, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Calendar, MessageSquare, ShieldCheck } from "@/components/ui/CubicleIcons";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 
 interface LouverStandard {
@@ -22,40 +22,40 @@ const STANDARDS: LouverStandard[] = [
   {
     id: "audit",
     index: "01",
-    shortTitle: "Three-Stage Audit",
-    headline: "Only the top 6% of live coaches pass our spoken fluency audit.",
+    shortTitle: "Vetted Tutors",
+    headline: "Only the top 6% of applicants become Cubicle tutors.",
     summary:
-      "Being a native speaker is never enough on its own. Every tutor passes an accent clarity check, an unscripted mock dialogue, and a CEFR roadmap review before teaching a single Cubicle room.",
+      "Every tutor passes a clarity check, a live mock lesson, and a CEFR curriculum review before teaching.",
     metricLabel: "Acceptance Rate",
     metricValue: "6.0%",
-    artifactTitle: "Stage 03 · Live Mock Room Audit",
-    artifactSub: "Assessed on gentle recasting & 70%+ learner floor time",
+    artifactTitle: "Mock Lesson Review",
+    artifactSub: "Tested on clarity and live conversation",
     icon: "audit",
   },
   {
     id: "scheduling",
     index: "02",
     shortTitle: "10-Second Booking",
-    headline: "Instant private Google Meet links with no back-and-forth emails.",
+    headline: "Instant Google Meet links with no back-and-forth emails.",
     summary:
-      "Select an open slot in your exact local timezone (WAT, GMT, or EST) and receive your private Google Meet link and calendar invite immediately. Move any lesson free up to 24 hours before start.",
+      "Pick a time in your local timezone and get your Meet link right away. Move any paid lesson free up to 24 hours ahead.",
     metricLabel: "Booking Time",
     metricValue: "10 sec",
     artifactTitle: "meet.google.com/cub-studio",
-    artifactSub: "Synced to Google Calendar · No extra apps needed",
+    artifactSub: "Synced to Google Calendar",
     icon: "meet",
   },
   {
     id: "recap",
     index: "03",
-    shortTitle: "WhatsApp Loop",
-    headline: "Fluency reinforced in the days between your live sessions.",
+    shortTitle: "WhatsApp Recaps",
+    headline: "Short notes sent between your lessons.",
     summary:
-      "Within 60 minutes of ending class, your tutor drops a curated briefing straight to WhatsApp: exact phrase upgrades from your dialogue, pronunciation fixes, and one focused 3-minute voice prompt.",
-    metricLabel: "Delivery SLA",
+      "Within an hour after class, your tutor sends phrase corrections and one 3-minute speaking prompt on WhatsApp.",
+    metricLabel: "Recap Time",
     metricValue: "< 60m",
     artifactTitle: "Recap · Swap “yo sabo” → “yo sé”",
-    artifactSub: "Delivered directly to your WhatsApp after every class",
+    artifactSub: "Sent on WhatsApp after every lesson",
     icon: "whatsapp",
   },
 ];
@@ -85,7 +85,7 @@ export function KineticLouverDeck() {
             onClick={() => setActiveId(item.id)}
             className={`relative rounded-[32px] overflow-hidden cursor-pointer transition-colors ${
               isActive
-                ? "lg:flex-[3.4] bg-[#060f26] text-white shadow-[0_28px_72px_rgba(6,15,38,0.22)]"
+                ? "lg:flex-[3.4] cubicle-surface-midnight"
                 : "lg:flex-[1] bg-[#f3f7ff] hover:bg-[#e8f0ff] text-[#171717]"
             }`}
           >
@@ -131,7 +131,7 @@ export function KineticLouverDeck() {
                   {/* Crisp Mini Studio Artifact */}
                   <div className="rounded-[22px] bg-white/[0.07] border border-white/12 p-4 sm:p-5 flex items-center justify-between gap-4 backdrop-blur-sm">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="w-10 h-10 rounded-xl bg-[#0040c1] text-white flex items-center justify-center shrink-0">
+                      <span className="w-10 h-10 rounded-xl cubicle-surface-cobalt flex items-center justify-center shrink-0">
                         {renderIcon(item.icon)}
                       </span>
                       <div className="min-w-0">

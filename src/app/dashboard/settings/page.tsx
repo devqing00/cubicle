@@ -14,7 +14,7 @@ import {
   User,
   Sparkles,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { getUserLocalTimeZone } from "@/lib/timezone";
@@ -68,7 +68,7 @@ function SettingsForm({
   const [learningGoal, setLearningGoal] = useState(
     () =>
       activeProfile?.learningGoal ||
-      "Achieve effortless boardroom fluency & pass DELF B2 oral defense."
+      "Improve spoken fluency and prepare for DELF B2."
   );
   const [timeZone, setTimeZone] = useState(
     () => activeProfile?.timeZone || getUserLocalTimeZone() || "Africa/Lagos"
@@ -94,7 +94,7 @@ function SettingsForm({
     e.preventDefault();
 
     if (isPreview) {
-      toast.success("Studio profile preferences updated");
+      toast.success("Settings saved.");
       return;
     }
 
@@ -134,14 +134,9 @@ function SettingsForm({
 
   return (
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-          Account
-        </p>
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-          Settings
-        </h1>
-      </div>
+      <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+        Settings
+      </h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Live Reactive Studio Identity Pass */}
@@ -149,7 +144,7 @@ function SettingsForm({
           <CubicleSpatialSurface
             tone="midnight"
             enableTilt
-            className="rounded-[26px] bg-[#060f26] border border-[#193064] p-6 text-white"
+            className="rounded-[26px] cubicle-surface-midnight p-6"
           >
             <div className="flex items-center justify-between mb-6">
               <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
@@ -159,7 +154,7 @@ function SettingsForm({
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#2970ff] text-white font-heading text-xl font-bold flex items-center justify-center shrink-0">
+              <div className="w-14 h-14 rounded-2xl cubicle-surface-cobalt font-heading text-xl font-bold flex items-center justify-center shrink-0">
                 {(displayName || "C").charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -167,7 +162,7 @@ function SettingsForm({
                   {displayName || "Cubicle Member"}
                 </h2>
                 <p className="font-mono text-[11px] text-[#9cb6e2] truncate">
-                  {activeProfile?.email || "member@cubicle.studio"}
+                  {activeProfile?.email || "member@cubicle.com"}
                 </p>
               </div>
             </div>
@@ -198,11 +193,6 @@ function SettingsForm({
                 <span className="font-mono text-white">{timeZone}</span>
               </div>
             </div>
-
-            <div className="mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-[11px] text-[#9cb6e2]">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>Changes reflect live across bookings &amp; reminders</span>
-            </div>
           </CubicleSpatialSurface>
         </div>
 
@@ -213,7 +203,7 @@ function SettingsForm({
             <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
               <User className="w-4 h-4 text-[#0040c1]" />
               <h3 className="font-heading text-base font-bold text-[#060f26]">
-                Personal Identity
+                Profile
               </h3>
             </div>
 
@@ -272,7 +262,7 @@ function SettingsForm({
               <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
                 <Video className="w-4 h-4 text-[#0040c1]" />
                 <h3 className="font-heading text-base font-bold text-[#060f26]">
-                  Default Virtual Classroom
+                  Google Meet Link
                 </h3>
               </div>
               <div>
@@ -280,7 +270,7 @@ function SettingsForm({
                   htmlFor="settings-meet"
                   className="block text-xs font-semibold text-[#060f26] mb-1.5"
                 >
-                  Fallback Google Meet URL
+                  Default Meet URL
                 </label>
                 <input
                   id="settings-meet"
@@ -297,7 +287,7 @@ function SettingsForm({
               <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
                 <Sparkles className="w-4 h-4 text-[#0040c1]" />
                 <h3 className="font-heading text-base font-bold text-[#060f26]">
-                  Language Curriculum Track
+                  Language &amp; Level
                 </h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -325,7 +315,7 @@ function SettingsForm({
                     htmlFor="settings-level"
                     className="block text-xs font-semibold text-[#060f26] mb-1.5"
                   >
-                    Current CEFR Stage
+                    Current Level
                   </label>
                   <select
                     id="settings-level"
@@ -364,20 +354,20 @@ function SettingsForm({
             <div className="flex items-center gap-2 pb-3 border-b border-[#ebf1fb]">
               <Bell className="w-4 h-4 text-[#0040c1]" />
               <h3 className="font-heading text-base font-bold text-[#060f26]">
-                Session Alerts &amp; Reminders
+                Notifications
               </h3>
             </div>
 
             {[
               {
                 label: "Email confirmations & replay links",
-                desc: "Receive calendar invites and cloud recording notices via email.",
+                desc: "Calendar invites and recording links.",
                 checked: emailNotifications,
                 onToggle: () => setEmailNotifications((v) => !v),
               },
               {
                 label: "WhatsApp 30-minute class reminders",
-                desc: "Quick pre-session room ping on WhatsApp before class starts.",
+                desc: "Quick reminder before each lesson.",
                 checked: whatsappNotifications,
                 onToggle: () => setWhatsappNotifications((v) => !v),
               },
@@ -398,7 +388,7 @@ function SettingsForm({
                   onClick={item.onToggle}
                   className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 cursor-pointer flex items-center ${
                     item.checked
-                      ? "bg-[#0040c1] justify-end"
+                      ? "cubicle-surface-cobalt justify-end"
                       : "bg-[#d5e0f2] justify-start"
                   }`}
                 >
@@ -416,7 +406,7 @@ function SettingsForm({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? "Saving..." : "Save Settings"}</span>

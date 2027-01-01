@@ -3,12 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, X } from "@/components/ui/CubicleIcons";
 import { AnimatePresence, motion } from "motion/react";
 import briefingImg from "@/assets/images/cubicle_journal_briefing_1795786174775.jpg";
 import { EDITORIAL_BRIEFINGS, EditorialBriefing } from "@/lib/marketing-data";
 import {
-  FizensReveal,
   MaskedTextReveal,
   ScrollParallax,
   ScrollScaleReveal,
@@ -32,20 +31,10 @@ export default function BriefingsSection() {
     <section className="bg-white py-24 sm:py-32 px-6">
       <div className="max-w-[1220px] mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <FizensReveal y={24} blur={false}>
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-              Coaching Notes
-            </p>
-          </FizensReveal>
           <MaskedTextReveal
-            text="Read Briefings Written By Lead Instructors"
-            className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1] mb-4"
+            text="Study notes from our tutors"
+            className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1]"
           />
-          <FizensReveal delay={0.12} y={32}>
-            <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-              Practical playbooks from real 1-on-1 sessions—covering exam tactics, spoken reflexes, and executive pacing.
-            </p>
-          </FizensReveal>
         </div>
 
         {/* Fizens Featured Left + 3 Stacked Right Layout */}
@@ -89,7 +78,7 @@ export default function BriefingsSection() {
                 </p>
 
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0040c1] pt-1">
-                  <span>Read briefing</span>
+                  <span>Read note</span>
                   <ArrowUpRight size={14} />
                 </span>
               </div>
@@ -183,7 +172,7 @@ export default function BriefingsSection() {
                   type="button"
                   onClick={() => setActiveBriefing(null)}
                   aria-label="Close briefing"
-                  className="p-2 rounded-full bg-[#f4f7fc] text-[#171717] hover:bg-[#eff4ff] cursor-pointer shrink-0"
+                  className="p-2 rounded-full cubicle-btn-glass text-[#171717] cursor-pointer shrink-0"
                 >
                   <X size={18} />
                 </button>
@@ -195,7 +184,7 @@ export default function BriefingsSection() {
 
               <div className="rounded-2xl bg-[#fafafa] border border-[#e5e7eb] p-5 space-y-3">
                 <p className="text-xs font-medium uppercase tracking-[0.05em] text-[#0040c1]">
-                  Key Coaching Takeaways
+                  Key Takeaways
                 </p>
                 <ul className="space-y-2.5 text-sm text-[#171717]">
                   {activeBriefing.takeaways.map((point) => (
@@ -212,12 +201,12 @@ export default function BriefingsSection() {
                   onClick={() => setActiveBriefing(null)}
                   className="text-xs font-medium text-[#52525b] hover:text-[#171717] cursor-pointer"
                 >
-                  Close briefing
+                  Close
                 </button>
 
                 <Link
                   href="/signup?redirect=/dashboard/book"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0040c1] hover:bg-[#003399] text-white text-xs sm:text-sm font-medium transition-colors"
+                  className="cubicle-btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-medium"
                 >
                   <span>Practice This Live</span>
                   <ArrowRight size={14} />

@@ -29,7 +29,7 @@ import {
   SlidersHorizontal,
   ArrowUpRight,
   Lock,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { sendAppNotification } from "@/lib/notifications";
@@ -435,11 +435,8 @@ function SchedulePageInner() {
       {/* Architectural Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-            {isTutor ? "Teaching Schedule" : "Your Schedule"}
-          </p>
           <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-            Session Schedule
+            Schedule
           </h1>
         </div>
 
@@ -448,7 +445,7 @@ function SchedulePageInner() {
             <button
               type="button"
               onClick={() => setShowManualModal(true)}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Manual Session / Block</span>
@@ -456,7 +453,7 @@ function SchedulePageInner() {
           ) : (
             <Link
               href={`/dashboard/book${previewQuery}`}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Book New Session</span>
@@ -492,15 +489,12 @@ function SchedulePageInner() {
 
         <CubicleSpatialSurface
           tone="midnight"
-          className="lg:col-span-7 rounded-2xl bg-[#060f26] border border-[#193064] p-5 sm:p-6 text-white"
+          className="lg:col-span-7 rounded-2xl cubicle-surface-midnight p-5 sm:p-6"
         >
           <div className="flex items-center justify-between mb-5">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
-                Weekly Session Load
-              </p>
-              <h2 className="font-heading text-base font-bold text-white mt-0.5">
-                Day-by-Day Distribution
+              <h2 className="font-heading text-base font-bold text-white">
+                This Week
               </h2>
             </div>
             <span className="font-mono text-xs text-[#9cb6e2] tabular-nums">
@@ -520,7 +514,7 @@ function SchedulePageInner() {
                     animate={{ height: `${Math.max(bar.count > 0 ? 18 : 6, bar.pct)}%` }}
                     transition={{ type: "spring", stiffness: 260, damping: 24 }}
                     className={`w-full rounded-md ${
-                      bar.count > 0 ? "bg-[#2970ff]" : "bg-white/15"
+                      bar.count > 0 ? "cubicle-bar-cobalt" : "bg-white/15"
                     }`}
                   />
                 </div>
@@ -565,18 +559,13 @@ function SchedulePageInner() {
                   <motion.span
                     layoutId="schedule-filter-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[#060f26]"
+                    className="absolute inset-0 rounded-lg cubicle-btn-dark"
                   />
                 )}
                 <span className="relative z-10 tabular-nums">{tab.label}</span>
               </button>
             );
           })}
-        </div>
-
-        <div className="flex items-center gap-1.5 text-xs text-[#6d7f9c] font-mono">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[#0040c1]" />
-          <span>Showing {filteredBookings.length} sessions</span>
         </div>
       </div>
 
@@ -598,13 +587,13 @@ function SchedulePageInner() {
           </h3>
           <p className="text-xs text-[#6d7f9c] mt-1 max-w-sm mx-auto">
             {isTutor
-              ? "Switch filters or create a manual session block on your calendar."
-              : "Book your next 1-on-1 studio session to keep your fluency momentum moving."}
+              ? "Switch filters or add a booking or block."
+              : "Book a 1-on-1 lesson to get started."}
           </p>
           {!isTutor && (
             <Link
               href={`/dashboard/book${previewQuery}`}
-              className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 rounded-xl bg-[#0040c1] text-white text-xs font-semibold hover:bg-[#00349e] transition-colors"
+              className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold"
             >
               <span>Schedule a Lesson</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -677,7 +666,7 @@ function SchedulePageInner() {
                           href={booking.meetLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors"
                         >
                           <Video className="w-3.5 h-3.5" />
                           <span>Join Room</span>
@@ -701,7 +690,7 @@ function SchedulePageInner() {
                         type="button"
                         disabled={processingId === booking.id}
                         onClick={() => handlePayNow(booking)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#060f26] hover:bg-[#132248] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl cubicle-btn-dark text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         <CreditCard className="w-3.5 h-3.5" />
                         <span>
@@ -845,7 +834,7 @@ function SchedulePageInner() {
                   <button
                     type="submit"
                     disabled={savingReschedule}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {savingReschedule ? "Saving..." : "Confirm New Slot"}
                   </button>
@@ -867,14 +856,9 @@ function SchedulePageInner() {
               className="w-full max-w-md bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                    Manual Booking
-                  </p>
-                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
-                    Add Manual Entry
-                  </h3>
-                </div>
+                <h3 className="font-heading text-xl font-bold text-[#060f26]">
+                  Add Booking
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowManualModal(false)}
@@ -891,7 +875,7 @@ function SchedulePageInner() {
                   onClick={() => setManualType("booking")}
                   className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     manualType === "booking"
-                      ? "bg-[#060f26] text-white"
+                      ? "cubicle-surface-cobalt"
                       : "text-[#556987]"
                   }`}
                 >
@@ -902,7 +886,7 @@ function SchedulePageInner() {
                   onClick={() => setManualType("block")}
                   className={`py-2 rounded-lg text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     manualType === "block"
-                      ? "bg-[#060f26] text-white"
+                      ? "cubicle-surface-cobalt"
                       : "text-[#556987]"
                   }`}
                 >
@@ -979,7 +963,7 @@ function SchedulePageInner() {
                         onChange={(e) => setManualTier(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26] focus:outline-none focus:border-[#0040c1]"
                       >
-                        <option value="trial">Discovery Trial (30m)</option>
+                        <option value="trial">Free Trial (30m)</option>
                         <option value="standard">Standard 60m (₦15,000)</option>
                         <option value="intensive">Intensive 90m (₦25,000)</option>
                       </select>
@@ -1015,7 +999,7 @@ function SchedulePageInner() {
                   <button
                     type="submit"
                     disabled={savingManual}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {savingManual
                       ? "Saving..."

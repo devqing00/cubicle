@@ -8,10 +8,9 @@ import {
   Lock,
   ShieldCheck,
   Trash2,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 import {
   FizensPillButton,
@@ -25,44 +24,38 @@ const PRIVACY_SECTIONS = [
     id: "collection",
     number: "01",
     icon: Database,
-    summary: "Essential student account fields only",
     title: "Information We Collect",
-    body: "To deliver seamless 1-on-1 language coaching, Cubicle collects only the essential profile and scheduling data needed to run your private studio:",
+    body: "Cubicle collects only what is needed to run your lessons:",
     bullets: [
-      "Full name and email address for authentication and account security.",
-      "WhatsApp telephone number for booking confirmations and post-session notes.",
-      "Target language track, CEFR stage, booking history, and lesson progress notes.",
+      "Full name and email address for your account.",
+      "WhatsApp number for booking links and lesson recaps.",
+      "Target language, level, booking history, and lesson notes.",
     ],
   },
   {
     id: "usage",
     number: "02",
     icon: ShieldCheck,
-    summary: "No data brokerage or third-party resale",
     title: "How We Use Your Data",
-    body: "Your personal information is strictly used to coordinate live 1-on-1 sessions, generate private Google Meet links, process tuition payments via Bachs, and share post-class feedback. Cubicle never sells, rents, or shares student data with data brokers.",
+    body: "Your information is used only to schedule 1-on-1 lessons, create Google Meet links, process payments, and share lesson notes. We never sell or rent your data.",
   },
   {
     id: "payments",
     number: "03",
     icon: Lock,
-    summary: "Secure third-party checkout",
-    title: "Payments & Financial Security",
-    body: "Cubicle never sees or stores your card details or banking credentials. All tuition payments are handled directly through our payment partners (Bachs and Paystack).",
+    title: "Payments & Security",
+    body: "Cubicle never stores your card details or bank credentials. Payments are processed directly by Bachs and Paystack.",
   },
   {
     id: "retention",
     number: "04",
     icon: Trash2,
-    summary: "Full student ownership & erasure on demand",
     title: "Data Retention & Deletion",
-    body: "You retain complete ownership of your learning records. You may request export or permanent erasure of your account profile, messages, and booking history at any time by contacting our privacy desk.",
+    body: "You can request an export or full deletion of your account, messages, and booking history at any time.",
   },
 ];
 
 export default function PrivacyPage() {
-  useSmoothScroll();
-
   return (
     <div className="min-h-screen bg-white text-[#060f26] flex flex-col justify-between">
       <Navbar />
@@ -75,12 +68,6 @@ export default function PrivacyPage() {
             className="pointer-events-none absolute inset-0 fizens-grid-bg"
           />
           <div className="relative z-10 max-w-[920px] mx-auto text-center space-y-5">
-            <FizensReveal y={16} blur={false}>
-              <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#0040c1]">
-                Legal
-              </p>
-            </FizensReveal>
-
             <MaskedTextReveal
               as="h1"
               text="Privacy Policy"
@@ -89,7 +76,7 @@ export default function PrivacyPage() {
 
             <FizensReveal delay={0.12} y={16}>
               <p className="text-sm sm:text-base text-[#556987] max-w-xl mx-auto leading-relaxed">
-                How Cubicle collects, protects, and uses your personal and learning data across every 1-on-1 lesson.
+                How Cubicle collects, protects, and uses your data.
               </p>
             </FizensReveal>
 
@@ -149,11 +136,6 @@ export default function PrivacyPage() {
                     </div>
 
                     <div className="space-y-3 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#0040c1] font-medium">
-                        <span className="font-mono font-bold">{item.number}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.summary}</span>
-                      </div>
                       <h2 className="font-heading text-xl sm:text-2xl font-medium text-[#060f26]">
                         {item.title}
                       </h2>
@@ -183,32 +165,29 @@ export default function PrivacyPage() {
             <ScrollScaleReveal yOffset={30} minScale={0.97} className="pt-4">
               <CubicleSpatialSurface
                 tone="midnight"
-                className="rounded-[30px] bg-[#060f26] border border-[#193064] text-white p-8 sm:p-11"
+                className="rounded-[30px] cubicle-surface-midnight p-8 sm:p-11"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-2 max-w-md">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
-                      Privacy &amp; Data Requests
-                    </p>
                     <h2 className="font-heading text-2xl font-medium text-white">
-                      Request a data export or account deletion
+                      Request a data export or deletion
                     </h2>
                     <p className="text-sm text-[#9cb6e2] leading-relaxed">
-                      Write to{" "}
+                      Email{" "}
                       <a
                         href="mailto:privacy@cubicle.com"
                         className="text-white font-semibold underline"
                       >
                         privacy@cubicle.com
                       </a>{" "}
-                      and our team will complete your request within 72 hours.
+                      and we will complete your request within 72 hours.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <FizensPillButton
                       href="/contact"
-                      label="Contact Desk"
+                      label="Contact Us"
                       variant="white"
                     />
                     <Link

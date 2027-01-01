@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useRef } from "react";
-import { Clock, Globe2, MessageSquare, Sparkles } from "lucide-react";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { Clock, Globe2, MessageSquare, Sparkles } from "@/components/ui/CubicleIcons";
+import { motion, useScroll, useTransform } from "motion/react";
 import {
   FizensPillButton,
   FizensReveal,
@@ -16,8 +16,7 @@ export default function StatementSection() {
     target: sectionRef,
     offset: ["start 0.85", "center 0.45"],
   });
-  const smooth = useSpring(scrollYProgress, { stiffness: 95, damping: 22, mass: 0.4 });
-  const hairlineScale = useTransform(smooth, [0, 1], [0.1, 1]);
+  const hairlineScale = useTransform(scrollYProgress, [0, 1], [0.1, 1]);
 
   return (
     <section
@@ -50,7 +49,7 @@ export default function StatementSection() {
                 <Globe2 size={22} />
               </span>
               <span className="font-mono text-xs font-semibold text-[#1e3a8a] whitespace-nowrap">
-                4 Tracks
+                4 Languages
               </span>
             </div>
           </ScrollParallax>
@@ -93,8 +92,8 @@ export default function StatementSection() {
             scaleFrom={0.92}
             scaleTo={1.08}
           >
-            <div className="fizens-float-alt h-[82px] rounded-full bg-[#eff4ff] border border-[#d6e4ff] shadow-[0_16px_38px_rgba(0,64,193,0.12)] flex items-center justify-center gap-3 pl-4 pr-6 whitespace-nowrap">
-              <span className="w-11 h-11 rounded-full bg-[#0040c1] text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="fizens-float-alt h-[82px] rounded-full cubicle-surface-glass flex items-center justify-center gap-3 pl-4 pr-6 whitespace-nowrap">
+              <span className="w-11 h-11 rounded-full cubicle-surface-cobalt flex items-center justify-center shrink-0">
                 <MessageSquare size={20} />
               </span>
               <span className="font-mono text-xs font-semibold text-[#0040c1] whitespace-nowrap">
@@ -122,7 +121,7 @@ export default function StatementSection() {
                 <Sparkles size={20} />
               </span>
               <span className="font-mono text-xs font-semibold text-[#581c87] whitespace-nowrap">
-                CEFR C1
+                A1–C1
               </span>
             </div>
           </ScrollParallax>
@@ -131,7 +130,7 @@ export default function StatementSection() {
         {/* Centerpiece Giant Cobalt Scroll-Illuminated Statement */}
         <div className="relative z-20 max-w-[780px] mx-auto text-center">
           <ScrollManifestoText
-            text="Cubicle is an all-in-one studio for live human coaching and real fluency."
+            text="Live 1-on-1 coaching built for real conversation."
             variant="cobalt"
             showProgressLine={false}
             className="font-heading text-4xl sm:text-5xl lg:text-[62px] font-medium leading-[1.12] tracking-[-0.03em] mb-12"
@@ -146,7 +145,7 @@ export default function StatementSection() {
                 className="hidden sm:block h-[1.5px] w-16 shrink-0 bg-gradient-to-r from-transparent to-[#0040c1]"
               />
               <p className="text-sm sm:text-[15px] text-[#3f3f46] leading-relaxed">
-                Experience the confidence that comes from speaking with vetted tutors on Google Meet—backed by clear WhatsApp recaps.
+                Speak with vetted tutors on Google Meet, with WhatsApp notes after every lesson.
               </p>
               <motion.span
                 aria-hidden="true"

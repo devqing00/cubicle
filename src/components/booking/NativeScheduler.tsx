@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   ArrowRight,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { formatDualTime, getUserLocalTimeZone } from "@/lib/timezone";
@@ -61,9 +61,9 @@ const TIER_META: Record<
   "trial" | "standard" | "intensive",
   { label: string; duration: string; price: string }
 > = {
-  trial: { label: "Discovery Trial", duration: "30 min", price: "₦0" },
-  standard: { label: "Standard 1-on-1", duration: "60 min", price: "₦15,000" },
-  intensive: { label: "Intensive Coaching", duration: "90 min", price: "₦25,000" },
+  trial: { label: "Free Trial", duration: "30 min", price: "₦0" },
+  standard: { label: "Standard (60m)", duration: "60 min", price: "₦15,000" },
+  intensive: { label: "Intensive (90m)", duration: "90 min", price: "₦25,000" },
 };
 
 function toIsoDate(d: Date): string {
@@ -266,11 +266,8 @@ export default function NativeScheduler({
             <ChevronLeft className="w-4 h-4" />
             <span>Change session tier</span>
           </button>
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#0040c1] mb-1">
-            Step 2 · Pick a Time
-          </p>
           <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[#060f26]">
-            Select date &amp; time slot
+            Pick a date &amp; time
           </h2>
         </div>
 
@@ -294,9 +291,6 @@ export default function NativeScheduler({
                   month: "long",
                   year: "numeric",
                 })}
-              </p>
-              <p className="text-[11px] text-[#6d7f9c] font-mono mt-0.5">
-                Available days highlighted
               </p>
             </div>
 
@@ -371,7 +365,7 @@ export default function NativeScheduler({
                     <motion.span
                       layoutId="scheduler-active-day"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-[#0040c1]"
+                      className="absolute inset-0 rounded-xl cubicle-btn-primary"
                     />
                   )}
                   <span className="relative z-10 tabular-nums">{day.getDate()}</span>
@@ -449,7 +443,7 @@ export default function NativeScheduler({
                       isBooked
                         ? "border-[#ebeff7] bg-[#f8fafd] text-[#a3b2c9] cursor-not-allowed line-through"
                         : isPicked
-                          ? "border-[#0040c1] bg-[#0040c1] text-white cursor-pointer"
+                          ? "cubicle-surface-cobalt cursor-pointer"
                           : "border-[#dce6f8] bg-white text-[#060f26] hover:border-[#0040c1] hover:bg-[#f6f9ff] cursor-pointer"
                     }`}
                   >
@@ -490,7 +484,7 @@ export default function NativeScheduler({
           <CubicleSpatialSurface
             tone="midnight"
             enableTilt
-            className="rounded-[24px] bg-[#060f26] text-white p-6 border border-[#193064]"
+            className="rounded-[24px] cubicle-surface-midnight p-6"
           >
             <div className="flex flex-col justify-between gap-6">
               <div>
@@ -508,7 +502,7 @@ export default function NativeScheduler({
                   {tierInfo.price}
                 </p>
                 <p className="text-xs text-[#9cb6e2] mt-1">
-                  {tierInfo.duration} private 1-on-1 video room
+                  {tierInfo.duration} 1-on-1 video lesson
                 </p>
               </div>
 
@@ -549,14 +543,14 @@ export default function NativeScheduler({
                     whileTap={selectedTime && !loading ? { scale: 0.98 } : undefined}
                     className={`w-full py-3.5 px-4 rounded-xl font-body text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
                       selectedTime && !loading
-                        ? "bg-[#2970ff] hover:bg-[#1d5ee6] text-white cursor-pointer"
+                        ? "cubicle-btn-primary cursor-pointer"
                         : "bg-white/10 text-white/45 cursor-not-allowed"
                     }`}
                   >
                     {loading ? (
                       <>
                         <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                        <span>Provisioning room...</span>
+                        <span>Booking...</span>
                       </>
                     ) : (
                       <>

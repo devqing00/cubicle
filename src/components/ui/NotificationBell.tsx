@@ -136,7 +136,7 @@ export default function NotificationBell() {
       >
         <HugeIcon name="bell" size={20} />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-accent-blue text-white rounded-full text-[10px] font-bold flex items-center justify-center animate-pulse">
+          <span className="absolute top-1.5 right-1.5 w-4 h-4 cubicle-surface-cobalt border-0 rounded-full text-[10px] font-bold flex items-center justify-center animate-pulse">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -150,7 +150,7 @@ export default function NotificationBell() {
             <div className="flex items-center gap-2">
               <h4 className="font-heading font-bold text-sm text-text-primary">Notifications</h4>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 bg-accent-blue/10 text-accent-blue rounded-full text-[10px] font-bold">
+                <span className="px-2 py-0.5 cubicle-pill-ice rounded-full text-[10px] font-bold">
                   {unreadCount} new
                 </span>
               )}
@@ -184,7 +184,7 @@ export default function NotificationBell() {
                     !notif.read ? "bg-accent-blue/5" : ""
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-white border border-border-light flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                  <div className="w-8 h-8 rounded-full cubicle-surface-glass flex items-center justify-center shrink-0 mt-0.5">
                     {getIconForType(notif.type)}
                   </div>
                   <div className="flex-1 min-w-0">

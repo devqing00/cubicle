@@ -20,7 +20,7 @@ import {
   Lock,
   Mail,
   Sparkles,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { getCleanErrorMessage } from "@/lib/firebaseErrors";
 import Logo from "@/components/ui/Logo";
 
@@ -228,14 +228,11 @@ function LoginForm() {
         <div className="mb-3 lg:hidden">
           <Logo variant="blue" size={26} />
         </div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0040c1]">
-          Sign In
-        </p>
         <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#060f26] tracking-tight">
           Welcome back
         </h1>
         <p className="text-xs sm:text-sm text-[#556987] leading-relaxed">
-          Enter your email and password to view your lessons, messages, and study materials.
+          Sign in to manage your lessons and messages.
         </p>
       </div>
 
@@ -312,7 +309,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 px-5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-xl cubicle-btn-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
         >
           <span>{loading ? "Signing in..." : "Sign in"}</span>
           {!loading && <ArrowRight className="w-4 h-4" />}
@@ -333,7 +330,7 @@ function LoginForm() {
         type="button"
         onClick={handleGoogleLogin}
         disabled={loading}
-        className="w-full py-3 px-4 rounded-xl bg-[#f6f9ff] hover:bg-[#eaf1ff] border border-[#dce6f8] text-[#060f26] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+        className="w-full py-3 px-4 rounded-xl cubicle-btn-glass text-[#060f26] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
         aria-label="Log in with Google account"
       >
         <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -385,18 +382,15 @@ function LoginForm() {
               </div>
 
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                  New Account
-                </p>
-                <h3 className="font-heading text-xl font-bold text-[#060f26] mt-1">
-                  Create a student profile?
+                <h3 className="font-heading text-xl font-bold text-[#060f26]">
+                  Create a student account?
                 </h3>
                 <p className="text-xs text-[#556987] mt-1.5 leading-relaxed">
-                  No registered Cubicle account was found for{" "}
+                  No account found for{" "}
                   <strong className="text-[#060f26]">
                     {unregisteredModal.email}
                   </strong>
-                  . Create a new student profile with this address now?
+                  . Create one now?
                 </p>
               </div>
 
@@ -405,7 +399,7 @@ function LoginForm() {
                   type="button"
                   onClick={handleRegisterUnregistered}
                   disabled={registering}
-                  className="w-full py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold disabled:opacity-60 transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-xl cubicle-btn-primary text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
                   {registering
                     ? "Creating Account..."

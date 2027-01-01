@@ -10,10 +10,9 @@ import {
   Scale,
   ShieldAlert,
   UserCheck,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 import {
   FizensPillButton,
@@ -27,60 +26,52 @@ const TERMS_SECTIONS = [
     id: "acceptance",
     number: "01",
     icon: FileCheck2,
-    summary: "Platform agreement",
     title: "Overview & Acceptance",
-    body: "Welcome to Cubicle. By creating a student account, booking a free trial lesson, or participating in 1-on-1 sessions on this platform, you agree to these Terms of Service. If you do not agree with any clause below, please refrain from using our services.",
+    body: "By creating an account, booking a trial, or taking 1-on-1 lessons on Cubicle, you agree to these Terms of Service.",
   },
   {
     id: "accounts",
     number: "02",
     icon: UserCheck,
-    summary: "Personal non-transferable membership",
-    title: "Student Accounts & Responsibilities",
-    body: "Students are responsible for providing accurate contact details—including a valid email address and WhatsApp phone number for booking verification and Google Meet room delivery. Accounts and session credits are strictly personal and non-transferable.",
+    title: "Accounts & Responsibilities",
+    body: "Please provide an accurate email and WhatsApp number for booking links and confirmations. Accounts and credits are personal and non-transferable.",
   },
   {
     id: "payments",
     number: "03",
     icon: CreditCard,
-    summary: "Upfront verified tuition schedule",
-    title: "Lesson Bookings & Payments",
-    body: "All paid lesson tuition is settled upfront via our verified checkout provider (Bachs / Paystack). A paid time slot is confirmed only once payment verification succeeds:",
+    title: "Bookings & Payments",
+    body: "Paid lessons are settled upfront via Bachs or Paystack and confirmed once payment succeeds:",
     tiers: [
       { name: "Free Trial", duration: "30 min", fee: "₦0 (1 per learner)" },
-      { name: "Standard 1-on-1", duration: "60 min", fee: "₦15,000 / session" },
-      { name: "Intensive Coaching", duration: "90 min", fee: "₦25,000 / session" },
+      { name: "Standard", duration: "60 min", fee: "₦15,000 / session" },
+      { name: "Intensive", duration: "90 min", fee: "₦25,000 / session" },
     ],
   },
   {
     id: "conduct",
     number: "04",
     icon: ShieldAlert,
-    summary: "Respectful 1-on-1 studio environment",
     title: "Code of Conduct",
-    body: "Cubicle upholds a zero-tolerance policy against harassment, abusive language, or disruptive conduct during live Google Meet sessions. Instructors reserve the right to end a session immediately without refund if this standard is violated.",
+    body: "Harassment, abusive language, or disruptive behavior during a 1-on-1 lesson is not tolerated. Tutors may end a session immediately without refund if violated.",
   },
   {
     id: "ip",
     number: "05",
     icon: Scale,
-    summary: "Proprietary curriculum & brand assets",
     title: "Intellectual Property",
-    body: "All lesson frameworks, study PDFs, vocabulary decks, interface designs, and Cubicle branding remain the property of Cubicle and may not be redistributed or resold without written consent.",
+    body: "Lesson materials, PDFs, designs, and Cubicle branding belong to Cubicle and may not be redistributed or resold without permission.",
   },
   {
     id: "contact",
     number: "06",
     icon: Mail,
-    summary: "Direct legal & support channel",
     title: "Questions & Contact",
-    body: "For questions concerning these Terms, billing disputes, or cancellation credits, reach our student support desk at support@cubicle.com or review our dedicated Cancellation & Rescheduling Policy.",
+    body: "For questions about these Terms, billing, or credits, email support@cubicle.com.",
   },
 ];
 
 export default function TermsPage() {
-  useSmoothScroll();
-
   return (
     <div className="min-h-screen bg-white text-[#060f26] flex flex-col justify-between">
       <Navbar />
@@ -93,12 +84,6 @@ export default function TermsPage() {
             className="pointer-events-none absolute inset-0 fizens-grid-bg"
           />
           <div className="relative z-10 max-w-[920px] mx-auto text-center space-y-5">
-            <FizensReveal y={16} blur={false}>
-              <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#0040c1]">
-                Legal
-              </p>
-            </FizensReveal>
-
             <MaskedTextReveal
               as="h1"
               text="Terms of Service"
@@ -107,7 +92,7 @@ export default function TermsPage() {
 
             <FizensReveal delay={0.12} y={16}>
               <p className="text-sm sm:text-base text-[#556987] max-w-xl mx-auto leading-relaxed">
-                Straightforward terms covering student accounts, tuition billing, session etiquette, and intellectual property.
+                Terms covering accounts, billing, conduct, and materials.
               </p>
             </FizensReveal>
 
@@ -167,11 +152,6 @@ export default function TermsPage() {
                     </div>
 
                     <div className="space-y-3 flex-1 w-full">
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#0040c1] font-medium">
-                        <span className="font-mono font-bold">{item.number}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.summary}</span>
-                      </div>
                       <h2 className="font-heading text-xl sm:text-2xl font-medium text-[#060f26]">
                         {item.title}
                       </h2>
@@ -209,18 +189,15 @@ export default function TermsPage() {
             <ScrollScaleReveal yOffset={30} minScale={0.97} className="pt-4">
               <CubicleSpatialSurface
                 tone="midnight"
-                className="rounded-[30px] bg-[#060f26] border border-[#193064] text-white p-8 sm:p-11"
+                className="rounded-[30px] cubicle-surface-midnight p-8 sm:p-11"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-2 max-w-md">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
-                      Related Policies
-                    </p>
                     <h2 className="font-heading text-2xl font-medium text-white">
-                      Need booking rules or privacy details?
+                      Need booking or privacy details?
                     </h2>
                     <p className="text-sm text-[#9cb6e2] leading-relaxed">
-                      Explore our 24-hour penalty-free rescheduling policy or reach{" "}
+                      View our rescheduling policy or email{" "}
                       <a
                         href="mailto:support@cubicle.com"
                         className="text-white font-semibold underline"

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/ui/CubicleIcons";
 import { AuthStudioShowcase } from "@/components/studio/AuthStudioShowcase";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -23,14 +23,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             aria-label="Return to Cubicle home"
           >
             <Image
-              src="/images/cubicle_logo.png"
+              src="/images/cubicle-logo.png"
               alt="Cubicle"
-              width={24}
+              width={26}
               height={26}
-              style={{ width: "24px", height: "26px" }}
-              className="object-contain"
+              unoptimized
+              style={{ width: "26px", height: "26px" }}
+              className="object-contain block"
             />
-            <span className="font-heading text-lg font-semibold tracking-[-0.02em] text-[#171717]">
+            <span className="font-heading text-lg leading-none font-semibold tracking-[-0.02em] text-[#171717]">
               Cubicle
             </span>
           </Link>
@@ -69,7 +70,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               href="/contact"
               className="hover:text-[#0040c1] transition-colors"
             >
-              Support Desk
+              Contact
             </Link>
           </div>
         </footer>

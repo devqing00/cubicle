@@ -222,68 +222,82 @@ button:hover .fizens-roll-char {
 }
 
 .fizens-cobalt-grid-bg {
-  background-color: #0040c1;
+  background-color: #0038d6;
   background-image:
-    radial-gradient(ellipse 66% 58% at 12% 16%, rgba(5, 31, 112, 0.98) 0%, rgba(5, 31, 112, 0.76) 40%, rgba(5, 31, 112, 0) 74%),
-    radial-gradient(ellipse 64% 56% at 88% 84%, rgba(0, 58, 178, 0.98) 0%, rgba(0, 58, 178, 0.78) 42%, rgba(0, 58, 178, 0) 76%),
-    radial-gradient(ellipse 52% 44% at 48% 52%, rgba(42, 114, 255, 0.56) 0%, rgba(0, 64, 193, 0) 72%),
-    radial-gradient(ellipse 46% 40% at 86% 12%, rgba(0, 46, 148, 0.92) 0%, rgba(0, 46, 148, 0) 68%),
-    radial-gradient(ellipse 44% 42% at 16% 88%, rgba(24, 92, 238, 0.42) 0%, rgba(24, 92, 238, 0) 66%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.17) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.17) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    radial-gradient(ellipse 76% 44% at 50% 0%, rgba(122, 178, 255, 0.36) 0%, rgba(79, 138, 255, 0.12) 44%, rgba(0, 56, 214, 0) 76%),
+    radial-gradient(ellipse 64% 56% at 88% 88%, rgba(0, 26, 128, 0.62) 0%, rgba(0, 26, 128, 0) 74%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(180deg, #4783ff 0%, #1959fa 32%, #0038d6 70%, #002299 100%);
+  background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px, 100% 100%;
+  border: 1px solid rgba(147, 197, 253, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -2px 0 rgba(0, 18, 92, 0.38),
+    0 26px 64px -14px rgba(0, 48, 196, 0.36);
 }
 
-/* Pure CSS GPU Cobalt Brand Preloader Curtain: unboxed logo blur-fade -> text blur-fade -> hold -> snappy lift */
-@keyframes fizensLoaderCurtain {
-  0%, 72% {
-    transform: translate3d(0, 0%, 0);
-    visibility: visible;
-  }
-  99% {
-    transform: translate3d(0, -100%, 0);
-    visibility: visible;
-  }
-  100% {
-    transform: translate3d(0, -100%, 0);
-    visibility: hidden;
-  }
-}
-
-@keyframes fizensLoaderLogo {
+/* Minimal Brand Preloader & Inter-Page Transition: logo animates in first -> wordmark blurs in beneath -> smooth exit */
+@keyframes cubicleOverlayEnter {
   0% {
     opacity: 0;
-    filter: blur(10px);
-    transform: translate3d(0, 8px, 0) scale(0.86);
-  }
-  90% {
-    opacity: 1;
-    filter: blur(0.01px);
-    transform: translate3d(0, 0, 0) scale(1);
   }
   100% {
     opacity: 1;
-    filter: none;
+  }
+}
+
+@keyframes cubicleOverlayExit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes cubicleLogoAnim {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.76);
+  }
+  100% {
+    opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-@keyframes fizensLoaderText {
+@keyframes cubicleNameBlur {
   0% {
     opacity: 0;
     filter: blur(12px);
-    transform: translate3d(-12px, 0, 0) scale(0.96);
-  }
-  90% {
-    opacity: 1;
-    filter: blur(0.01px);
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
-    filter: none;
-    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
   }
+}
+
+.cubicle-overlay-enter {
+  animation: cubicleOverlayEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cubicle-overlay-exit {
+  animation: cubicleOverlayExit 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cubicle-logo-anim {
+  animation: cubicleLogoAnim 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+  will-change: transform, opacity;
+}
+
+.cubicle-name-blur {
+  animation: cubicleNameBlur 0.46s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+  will-change: transform, opacity, filter;
 }
 
 /* Fluid ambient micro-float for medallions & living UI mockups */
@@ -314,42 +328,26 @@ button:hover .fizens-roll-char {
   }
 }
 
-.fizens-loader-curtain {
-  animation: fizensLoaderCurtain 1.92s cubic-bezier(0.76, 0, 0.24, 1) forwards;
-  will-change: transform;
-}
-
-.fizens-loader-logo {
-  animation: fizensLoaderLogo 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
-  will-change: transform, opacity, filter;
-}
-
-.fizens-loader-text {
-  animation: fizensLoaderText 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
-  will-change: transform, opacity, filter;
-}
-
 .fizens-float-slow {
   animation: fizensFloatSlow 5.2s ease-in-out infinite;
-  will-change: transform;
 }
 
 .fizens-float-alt {
   animation: fizensFloatAlt 6s ease-in-out infinite;
-  will-change: transform;
 }
 
 .fizens-wave-idle {
   animation: fizensWavePulse 1.8s ease-in-out infinite;
-  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fizens-loader-curtain {
-    display: none !important;
+  .cubicle-logo-anim,
+  .cubicle-name-blur {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
   }
-  .fizens-loader-logo,
-  .fizens-loader-text,
   .fizens-roll-char,
   .fizens-marquee-left,
   .fizens-marquee-right,
@@ -380,68 +378,211 @@ button:hover .fizens-roll-char {
   transform: scale(0.98);
 }
 
+/* =========================================================================
+   CUBICLE 3D GLOSSY SOLID BUTTON SYSTEM (Derived from the 3D brand logo)
+   ========================================================================= */
+.cubicle-btn-primary,
 .btn-tactile-primary,
 .doron-btn-glow {
-  background: #0040c1;
-  border: 1px solid #0040c1;
+  background: linear-gradient(180deg, #4f8aff 0%, #1c5eff 34%, #0038d6 74%, #0024a6 100%);
+  border: 1px solid rgba(147, 197, 253, 0.42);
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(0, 64, 193, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 0 rgba(0, 20, 96, 0.34),
+    0 6px 18px -4px rgba(0, 48, 196, 0.46),
+    0 2px 5px rgba(0, 28, 118, 0.24);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-tactile-primary:hover,
-.doron-btn-glow:hover {
-  background: #003399 !important;
-  border-color: #003399 !important;
+.cubicle-btn-primary:hover:not(:disabled),
+.btn-tactile-primary:hover:not(:disabled),
+.doron-btn-glow:hover:not(:disabled) {
+  filter: brightness(1.06);
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(0, 64, 193, 0.32) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 0 rgba(0, 20, 96, 0.3),
+    0 10px 24px -5px rgba(0, 56, 214, 0.52),
+    0 3px 8px rgba(0, 28, 118, 0.28) !important;
 }
 
+.cubicle-btn-primary:active:not(:disabled),
+.btn-tactile-primary:active:not(:disabled),
+.doron-btn-glow:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 18, 84, 0.35),
+    0 2px 8px -2px rgba(0, 48, 196, 0.38);
+}
+
+.cubicle-btn-glass,
 .btn-tactile-secondary,
 .doron-btn-white {
-  background: #eff4ff;
-  border: 1px solid #d1e0ff;
-  color: #0040c1;
+  background: linear-gradient(180deg, #ffffff 0%, #ebf3ff 100%);
+  border: 1px solid rgba(191, 219, 254, 0.9);
+  color: #0038d6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 0 rgba(0, 64, 193, 0.1),
+    0 6px 16px -4px rgba(0, 48, 168, 0.16),
+    0 1px 3px rgba(6, 15, 38, 0.08);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-tactile-secondary:hover,
-.doron-btn-white:hover {
-  background: #e1ebff !important;
-  border-color: #b4cbff !important;
-  color: #003399 !important;
+.cubicle-btn-glass:hover:not(:disabled),
+.btn-tactile-secondary:hover:not(:disabled),
+.doron-btn-white:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #e0ecff 100%) !important;
+  color: #002ba3 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 0 rgba(0, 64, 193, 0.14),
+    0 10px 22px -5px rgba(0, 56, 214, 0.22),
+    0 2px 5px rgba(6, 15, 38, 0.1) !important;
 }
 
+.cubicle-btn-glass:active:not(:disabled),
+.btn-tactile-secondary:active:not(:disabled),
+.doron-btn-white:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.cubicle-btn-dark,
 .btn-tactile-dark {
-  background: #171717;
-  border: 1px solid #171717;
+  background: linear-gradient(180deg, #1b3472 0%, #0c1c46 54%, #060f26 100%);
+  border: 1px solid rgba(122, 178, 255, 0.26);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.42),
+    0 6px 18px -4px rgba(6, 15, 38, 0.38),
+    0 2px 5px rgba(6, 15, 38, 0.2);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-tactile-dark:hover {
-  background: #0040c1 !important;
-  border-color: #0040c1 !important;
+.cubicle-btn-dark:hover:not(:disabled),
+.btn-tactile-dark:hover:not(:disabled) {
+  filter: brightness(1.1);
   color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.38),
+    0 10px 24px -5px rgba(0, 40, 148, 0.42),
+    0 3px 8px rgba(6, 15, 38, 0.24) !important;
 }
 
+.cubicle-btn-dark:active:not(:disabled),
+.btn-tactile-dark:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.cubicle-btn-danger,
 .btn-tactile-danger {
-  background: #dc2626;
-  border: 1px solid #dc2626;
+  background: linear-gradient(180deg, #ff5f6d 0%, #e11d48 56%, #b91c1c 100%);
+  border: 1px solid rgba(254, 205, 211, 0.38);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(127, 29, 29, 0.38),
+    0 6px 16px -4px rgba(190, 18, 60, 0.42);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-tactile-danger:hover {
-  background: #b91c1c !important;
+.cubicle-btn-danger:hover:not(:disabled),
+.btn-tactile-danger:hover:not(:disabled) {
+  filter: brightness(1.06);
+  color: #ffffff !important;
 }
 
 .btn-tactile-whatsapp,
 .btn-tactile-success {
-  background: #16a34a;
-  border: 1px solid #15803d;
+  background: linear-gradient(180deg, #34d399 0%, #16a34a 58%, #15803d 100%);
+  border: 1px solid rgba(187, 247, 208, 0.38);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(20, 83, 45, 0.35),
+    0 6px 16px -4px rgba(22, 163, 74, 0.38);
 }
 
-.btn-tactile-whatsapp:hover,
-.btn-tactile-success:hover {
-  background: #15803d !important;
+.btn-tactile-whatsapp:hover:not(:disabled),
+.btn-tactile-success:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* =========================================================================
+   CUBICLE 3D GLOSSY SOLID SURFACE SYSTEM (Sidebars, Cards, Badges, Pills)
+   ========================================================================= */
+.cubicle-surface-cobalt {
+  background: linear-gradient(180deg, #4f8aff 0%, #1c5eff 34%, #0038d6 74%, #0024a6 100%);
+  border: 1px solid rgba(147, 197, 253, 0.42);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    inset 0 -2px 0 rgba(0, 20, 96, 0.32),
+    0 8px 20px -6px rgba(0, 48, 196, 0.42),
+    0 2px 5px rgba(0, 28, 118, 0.22);
+}
+
+.cubicle-bar-cobalt {
+  background: linear-gradient(180deg, #5c96ff 0%, #1c5eff 45%, #0034c7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 2px 6px rgba(0, 56, 214, 0.28);
+}
+
+.cubicle-surface-midnight {
+  background-color: #071230;
+  background-image:
+    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(56, 124, 255, 0.22) 0%, rgba(16, 38, 92, 0.08) 54%, rgba(6, 15, 38, 0) 100%),
+    linear-gradient(180deg, #162e6b 0%, #0d1d48 40%, #071230 78%, #040a1d 100%);
+  border: 1px solid rgba(147, 197, 253, 0.2);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.26),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.48),
+    0 24px 56px -16px rgba(4, 12, 36, 0.42);
+}
+
+.cubicle-sidebar-midnight {
+  background-color: #07122e;
+  background-image:
+    radial-gradient(ellipse 95% 36% at 30% 0%, rgba(56, 124, 255, 0.24) 0%, rgba(16, 38, 92, 0.08) 56%, rgba(6, 15, 38, 0) 100%),
+    linear-gradient(180deg, #142b66 0%, #0c1c47 36%, #07122e 74%, #040a1d 100%);
+  border-right: 1px solid rgba(147, 197, 253, 0.18);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.22),
+    inset -1px 0 0 rgba(147, 197, 253, 0.14),
+    8px 0 32px -12px rgba(4, 12, 36, 0.34);
+}
+
+.cubicle-surface-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(235, 244, 255, 0.9) 100%);
+  border: 1px solid rgba(191, 219, 254, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(0, 56, 214, 0.08),
+    0 10px 28px -8px rgba(0, 40, 140, 0.14),
+    0 2px 6px rgba(6, 15, 38, 0.05);
+}
+
+.cubicle-pill-ice {
+  background: linear-gradient(180deg, #f3f8ff 0%, #dceaff 100%);
+  border: 1px solid rgba(147, 197, 253, 0.72);
+  color: #0038d6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(0, 56, 214, 0.12),
+    0 4px 10px -4px rgba(0, 48, 168, 0.2);
+}
+
+.cubicle-loader-bg {
+  background-color: #050d24;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 50% 42%, rgba(56, 124, 255, 0.24) 0%, rgba(16, 38, 92, 0.08) 46%, rgba(5, 13, 36, 0) 74%),
+    linear-gradient(180deg, #102454 0%, #081538 48%, #040a1d 100%);
 }
 
 .tactile-card {
@@ -456,9 +597,15 @@ button:hover .fizens-roll-char {
 }
 
 .tactile-card-dark {
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: #071230;
+  background-image:
+    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(56, 124, 255, 0.2) 0%, rgba(6, 15, 38, 0) 70%),
+    linear-gradient(180deg, #162e6b 0%, #0d1d48 44%, #071230 80%, #040a1d 100%);
+  border: 1px solid rgba(147, 197, 253, 0.2);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.44);
 }
 
 .tactile-card-interactive {
@@ -473,8 +620,14 @@ button:hover .fizens-roll-char {
 }
 
 .tactile-section-container-dark {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: #071230;
+  background-image:
+    radial-gradient(ellipse 90% 48% at 50% 0%, rgba(56, 124, 255, 0.18) 0%, rgba(6, 15, 38, 0) 72%),
+    linear-gradient(180deg, #142b66 0%, #0c1c47 42%, #07122e 78%, #040a1d 100%);
+  border: 1px solid rgba(147, 197, 253, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(191, 219, 254, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45);
 }
 
 .swiss-lift {

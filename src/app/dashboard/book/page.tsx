@@ -21,7 +21,7 @@ import {
   ExternalLink,
   CalendarCheck,
   ShieldCheck,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import NativeScheduler, { SelectedSlotPayload } from "@/components/booking/NativeScheduler";
 import { getUserLocalTimeZone } from "@/lib/timezone";
 import { getOrCreateDeviceFingerprint } from "@/lib/device-fingerprint";
@@ -52,41 +52,41 @@ interface TierOption {
 const TIERS: TierOption[] = [
   {
     id: "trial",
-    code: "01 · FIRST LESSON",
+    code: "",
     name: "Free Trial",
     duration: "30 minutes",
     price: "₦0",
-    subtitle: "Spoken level check & personalized study plan. First session only.",
+    subtitle: "Level check & simple study plan. First lesson only.",
     highlights: [
-      "Live spoken level evaluation",
-      "Pronunciation & pacing baseline",
-      "Personal 8-week study plan",
+      "Level check",
+      "Pronunciation baseline",
+      "Custom study plan",
     ],
   },
   {
     id: "standard",
-    code: "02 · 60-MIN LESSON",
-    name: "Standard 60m",
+    code: "",
+    name: "Standard (60m)",
     duration: "60 minutes",
     price: "₦15,000",
-    subtitle: "Structured 1-on-1 conversation built for steady weekly fluency gains.",
+    subtitle: "1-on-1 conversation for steady weekly progress.",
     highlights: [
-      "Full 60-minute private speaking lesson",
-      "Real-time grammar & pronunciation notes",
-      "Session recording & study exercises",
+      "60-min live lesson",
+      "Grammar & pronunciation notes",
+      "Session recording",
     ],
   },
   {
     id: "intensive",
-    code: "03 · 90-MIN LESSON",
-    name: "Intensive 90m",
+    code: "",
+    name: "Intensive (90m)",
     duration: "90 minutes",
     price: "₦25,000",
-    subtitle: "Deep-dive exam prep, workplace roleplay, or rapid relocation practice.",
+    subtitle: "Exam prep, interviews, or intensive speaking practice.",
     highlights: [
-      "90-minute intensive speaking practice",
-      "DELF / IELTS / workplace interview prep",
-      "Detailed tutor feedback & recording",
+      "90-min live lesson",
+      "DELF / IELTS / interview prep",
+      "Detailed feedback & recording",
     ],
     featured: true,
   },
@@ -253,7 +253,7 @@ function BookingPageInner() {
       <div className="py-24 flex items-center justify-center text-[#556987]">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-[#0040c1] border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium">Preparing booking studio...</span>
+          <span className="text-sm font-medium">Loading...</span>
         </div>
       </div>
     );
@@ -293,9 +293,9 @@ function BookingPageInner() {
                 <div
                   className={`w-6 h-6 rounded-lg font-mono text-[11px] font-bold flex items-center justify-center transition-colors ${
                     isDone
-                      ? "bg-[#0040c1] text-white"
+                      ? "cubicle-surface-cobalt"
                       : isCurrent
-                        ? "bg-[#060f26] text-white"
+                        ? "cubicle-surface-midnight"
                         : "bg-[#eaf0fb] text-[#7c8fa8]"
                   }`}
                 >
@@ -326,15 +326,9 @@ function BookingPageInner() {
         <div className="space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#0040c1] mb-2">
-                Step 1 · Choose Lesson Type
-              </p>
               <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-                Choose your lesson format
+                Choose your lesson
               </h1>
-              <p className="text-sm text-[#556987] mt-2 max-w-2xl">
-                Every booking includes a private Google Meet link synced directly with your tutor&apos;s live availability.
-              </p>
             </div>
 
             <div className="flex items-center gap-2 text-xs font-mono text-[#556987] bg-white border border-[#dce6f8] rounded-xl px-3.5 py-2.5 self-start lg:self-auto">
@@ -356,7 +350,7 @@ function BookingPageInner() {
                     key={tier.id}
                     tone="midnight"
                     enableTilt
-                    className="rounded-[26px] bg-[#060f26] border border-[#193064] text-white"
+                    className="rounded-[26px] cubicle-surface-midnight"
                   >
                     <button
                       type="button"
@@ -369,7 +363,7 @@ function BookingPageInner() {
                       <div>
                         <div className="flex items-center justify-between mb-6">
                           <span className="font-mono text-[11px] tracking-[0.18em] text-[#7ab2ff]">
-                            {tier.code}
+                            {tier.duration}
                           </span>
                           <Sparkles className="w-4 h-4 text-[#7ab2ff]" />
                         </div>
@@ -404,9 +398,9 @@ function BookingPageInner() {
 
                       <div className="pt-4 border-t border-white/10 flex items-center justify-between">
                         <span className="text-xs font-semibold text-white">
-                          Select Intensive 90m
+                          Select {tier.name}
                         </span>
-                        <span className="w-8 h-8 rounded-xl bg-[#2970ff] text-white flex items-center justify-center group-hover:translate-x-1 transition-transform">
+                        <span className="w-8 h-8 rounded-xl cubicle-surface-cobalt flex items-center justify-center group-hover:translate-x-1 transition-transform">
                           <ArrowRight className="w-4 h-4" />
                         </span>
                       </div>
@@ -436,7 +430,7 @@ function BookingPageInner() {
                   <div>
                     <div className="flex items-center justify-between mb-6">
                       <span className="font-mono text-[11px] tracking-[0.18em] text-[#0040c1]">
-                        {isDisabled ? "CLAIMED" : tier.code}
+                        {isDisabled ? "CLAIMED" : tier.duration}
                       </span>
                       <Clock className="w-4 h-4 text-[#7c8fa8] group-hover:text-[#0040c1] transition-colors" />
                     </div>
@@ -478,7 +472,7 @@ function BookingPageInner() {
                       {isDisabled ? "Trial Already Used" : `Select ${tier.name}`}
                     </span>
                     {!isDisabled && (
-                      <span className="w-8 h-8 rounded-xl bg-[#eef4ff] text-[#0040c1] flex items-center justify-center group-hover:bg-[#0040c1] group-hover:text-white group-hover:translate-x-1 transition-all">
+                      <span className="w-8 h-8 rounded-xl cubicle-pill-ice flex items-center justify-center group-hover:translate-x-1 transition-all">
                         <ArrowRight className="w-4 h-4" />
                       </span>
                     )}
@@ -493,18 +487,18 @@ function BookingPageInner() {
             {[
               {
                 icon: Video,
-                title: "Instant Google Meet Link",
-                body: "Your private Google Meet URL is created as soon as you confirm.",
+                title: "Instant Google Meet link",
+                body: "Created on booking.",
               },
               {
                 icon: ShieldCheck,
-                title: "24-Hour Free Reschedule",
-                body: "Plans change? Move your lesson from Schedule up to 24 hours ahead.",
+                title: "Free 24h reschedule",
+                body: "Change anytime before 24h.",
               },
               {
                 icon: CalendarCheck,
-                title: "Live Schedule Availability",
-                body: "Real-time availability reflects your tutor's open teaching hours.",
+                title: "Live availability",
+                body: "Synced to tutor hours.",
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -552,19 +546,16 @@ function BookingPageInner() {
           <CubicleSpatialSurface
             tone="midnight"
             enableTilt
-            className="rounded-[28px] bg-[#060f26] border border-[#193064] text-white p-7 sm:p-10"
+            className="rounded-[28px] cubicle-surface-midnight p-7 sm:p-10"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[#2970ff] text-white flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-2xl cubicle-surface-cobalt flex items-center justify-center shrink-0">
                   <Check className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#7ab2ff]">
-                    Booking Confirmed
-                  </p>
                   <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white">
-                    You&apos;re officially scheduled
+                    Booking Confirmed
                   </h2>
                 </div>
               </div>
@@ -600,7 +591,7 @@ function BookingPageInner() {
               <div className="sm:col-span-2 rounded-2xl bg-white/5 border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8ba7d6]">
-                    Meeting Room Code &amp; URL
+                    Meeting Link
                   </p>
                   <a
                     href={bookingResult.meetLink}
@@ -637,7 +628,7 @@ function BookingPageInner() {
                 href={bookingResult.meetLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="py-3.5 px-5 rounded-xl bg-[#2970ff] hover:bg-[#1d5ee6] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="py-3.5 px-5 rounded-xl cubicle-btn-primary text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 <Video className="w-4 h-4" />
                 <span>

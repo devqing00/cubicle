@@ -24,7 +24,7 @@ import {
   Link2,
   X,
   History,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import { sendAppNotification } from "@/lib/notifications";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
@@ -101,7 +101,7 @@ function HistoryPageInner() {
         }
         const data = await res.json();
         if (res.ok && data.success) {
-          toast.success("Payment verified! Your studio session is confirmed.");
+          toast.success("Payment verified. Your lesson is confirmed.");
         }
       } catch (err) {
         console.error("Payment verification error:", err);
@@ -197,7 +197,7 @@ function HistoryPageInner() {
       );
       setRecordingModalBooking(null);
       setRecordingUrlInput("");
-      toast.success("Recording attached to session ledger");
+      toast.success("Recording link saved.");
       return;
     }
 
@@ -229,20 +229,15 @@ function HistoryPageInner() {
 
   return (
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-          Past Lessons
-        </p>
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-          Lesson History &amp; Recordings
-        </h1>
-      </div>
+      <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+        Lesson History
+      </h1>
 
       {/* KPI Ribbon */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <CubicleSpatialSurface
           tone="midnight"
-          className="lg:col-span-5 rounded-2xl bg-[#060f26] border border-[#193064] p-6 text-white"
+          className="lg:col-span-5 rounded-2xl cubicle-surface-midnight p-6"
         >
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
             Total Speaking Time
@@ -265,19 +260,16 @@ function HistoryPageInner() {
             {
               label: "Completed",
               value: metrics.completedCount,
-              sub: "Verified classes",
               icon: CheckCircle2,
             },
             {
               label: "Replays Saved",
               value: metrics.recordedCount,
-              sub: "Google Drive links",
               icon: Film,
             },
             {
               label: "Total Entries",
               value: bookings.length,
-              sub: "All statuses",
               icon: History,
             },
           ].map((stat) => {
@@ -297,7 +289,6 @@ function HistoryPageInner() {
                   <p className="font-heading text-3xl font-bold text-[#060f26] tabular-nums">
                     {stat.value}
                   </p>
-                  <p className="text-[11px] text-[#6d7f9c] mt-0.5">{stat.sub}</p>
                 </div>
               </div>
             );
@@ -334,7 +325,7 @@ function HistoryPageInner() {
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 statusFilter === f.id
-                  ? "bg-[#060f26] text-white"
+                  ? "cubicle-surface-cobalt"
                   : "text-[#556987] hover:text-[#060f26]"
               }`}
             >
@@ -356,10 +347,7 @@ function HistoryPageInner() {
           <div className="p-12 text-center">
             <Film className="w-8 h-8 text-[#0040c1] mx-auto mb-3" />
             <p className="font-heading text-base font-bold text-[#060f26]">
-              No matching records found
-            </p>
-            <p className="text-xs text-[#6d7f9c] mt-1">
-              Completed sessions and cloud replays will automatically appear here.
+              No past lessons yet
             </p>
           </div>
         ) : (
@@ -413,7 +401,7 @@ function HistoryPageInner() {
                           href={row.recordingUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#eef4ff] hover:bg-[#0040c1] text-[#0040c1] hover:text-white font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg cubicle-btn-glass font-semibold"
                         >
                           <Film className="w-3.5 h-3.5" />
                           <span>Watch</span>
@@ -456,14 +444,9 @@ function HistoryPageInner() {
               className="w-full max-w-md bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5"
             >
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                    Session Recording
-                  </p>
-                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
-                    Attach Recording · {recordingModalBooking.reference}
-                  </h3>
-                </div>
+                <h3 className="font-heading text-xl font-bold text-[#060f26]">
+                  Attach Recording · {recordingModalBooking.reference}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setRecordingModalBooking(null)}
@@ -504,7 +487,7 @@ function HistoryPageInner() {
                   <button
                     type="submit"
                     disabled={savingRecording}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
                   >
                     {savingRecording ? "Saving..." : "Save & Notify Student"}
                   </button>

@@ -11,7 +11,7 @@ import {
   Mic,
   Award,
   Clock,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 
 interface TrackSpec {
@@ -30,69 +30,69 @@ const TRACKS: TrackSpec[] = [
   {
     id: "french",
     code: "French",
-    name: "French Immersion",
-    nativeTitle: "Français Professionnel & DELF",
+    name: "French",
+    nativeTitle: "DELF · TEF Canada",
     cefrRange: "A1 → C1",
     examFocus: "DELF B2 · TEF Canada · DALF C1",
-    cadence: "2–3 sessions / week",
+    cadence: "2–3 lessons / week",
     summary:
-      "Built for Francophone career growth, TEF Canada Express Entry, and natural Parisian conversation without textbook stiffness.",
+      "Speaking-first French lessons for TEF Express Entry, work, and everyday conversation.",
     modules: [
-      "Nasal vowel & liaison pronunciation practice",
-      "Subjunctive reflex during live dialogue",
-      "DELF / TEF oral argumentation & counter-questions",
-      "Executive briefing & negotiation phrasing",
+      "Nasal vowels & liaison practice",
+      "Subjunctive in natural speech",
+      "DELF / TEF oral argument practice",
+      "Work & negotiation phrasing",
     ],
   },
   {
     id: "spanish",
     code: "Spanish",
-    name: "Spanish Fluency",
-    nativeTitle: "Español Conversacional & DELE",
+    name: "Spanish",
+    nativeTitle: "DELE · Conversation",
     cefrRange: "A1 → C1",
     examFocus: "DELE B1/B2 · SIELE",
-    cadence: "2 sessions / week",
+    cadence: "2 lessons / week",
     summary:
-      "Master natural Latin American & Peninsular rhythm, fluid past-tense storytelling, and high-speed native listening comprehension.",
+      "Practice natural rhythm, past tenses, and fast listening comprehension.",
     modules: [
-      "Pretérito vs. Imperfecto natural storytelling",
-      "Subjunctive triggers in persuasion & diplomacy",
-      "Rapid-speech podcast breakdown",
-      "DELE speaking task simulations",
+      "Pretérito vs. Imperfecto storytelling",
+      "Subjunctive triggers in conversation",
+      "Listening practice with real audio",
+      "DELE speaking task mocks",
     ],
   },
   {
     id: "german",
     code: "German",
-    name: "German Precision",
-    nativeTitle: "Deutsch für Beruf & Goethe",
+    name: "German",
+    nativeTitle: "Goethe · Work",
     cefrRange: "A1 → B2",
     examFocus: "Goethe-Zertifikat B1/B2 · TestDaF",
-    cadence: "2–3 sessions / week",
+    cadence: "2–3 lessons / week",
     summary:
-      "Structured practice with German cases, word order, and technical workplace fluency for relocation to Germany, Austria, or Switzerland.",
+      "Clear practice with cases, word order, and workplace German for relocation or exams.",
     modules: [
-      "Nominativ / Akkusativ / Dativ real-time drills",
-      "TeKaMoLo & subordinate clause flow",
-      "Engineering & tech interview simulations",
-      "Goethe B1/B2 structured presentation practice",
+      "Nominativ / Akkusativ / Dativ drills",
+      "TeKaMoLo & clause word order",
+      "Job interview practice",
+      "Goethe B1/B2 speaking mocks",
     ],
   },
   {
     id: "english",
     code: "English",
-    name: "Executive English",
-    nativeTitle: "IELTS Mastery & Boardroom Poise",
+    name: "Business English",
+    nativeTitle: "Work & IELTS",
     cefrRange: "B1 → C2",
-    examFocus: "IELTS Band 8.0+ · OET · Global Leadership",
-    cadence: "1–2 sessions / week",
+    examFocus: "IELTS Band 8.0+ · OET · Work",
+    cadence: "1–2 lessons / week",
     summary:
-      "High-clarity spoken articulation, executive conciseness, and Band 8+ IELTS speaking preparation tailored to international professionals.",
+      "Clear speaking, pacing, and IELTS preparation for everyday and workplace English.",
     modules: [
-      "Stress-timing & confident vocal pacing",
-      "IELTS Part 2 & Part 3 high-band structuring",
-      "Leadership Q&A and persuasive storytelling",
-      "Clear, confident spontaneous speaking",
+      "Pronunciation & steady pacing",
+      "IELTS Part 2 & Part 3 practice",
+      "Meetings, Q&A, and presentations",
+      "Confident spontaneous speaking",
     ],
   },
 ];
@@ -107,14 +107,9 @@ function SubjectsPageInner() {
 
   return (
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-          Curriculum Explorer
-        </p>
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-          Language Tracks &amp; Syllabi
-        </h1>
-      </div>
+      <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+        Languages
+      </h1>
 
       {/* Track Selector Matrix */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -128,7 +123,7 @@ function SubjectsPageInner() {
               aria-pressed={isSelected}
               className={`rounded-2xl p-5 text-left border transition-all cursor-pointer ${
                 isSelected
-                  ? "bg-[#060f26] border-[#193064] text-white"
+                  ? "cubicle-surface-midnight"
                   : "bg-white border-[#dce6f8] hover:border-[#0040c1] text-[#060f26]"
               }`}
             >
@@ -172,7 +167,7 @@ function SubjectsPageInner() {
         >
           <CubicleSpatialSurface
             tone="midnight"
-            className="rounded-[28px] bg-[#060f26] border border-[#193064] p-7 sm:p-9 text-white"
+            className="rounded-[28px] cubicle-surface-midnight p-7 sm:p-9"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 space-y-5">
@@ -237,7 +232,7 @@ function SubjectsPageInner() {
                 <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row gap-2.5">
                   <Link
                     href={`/dashboard/book${previewQuery}`}
-                    className="flex-1 py-3 px-4 rounded-xl bg-[#2970ff] hover:bg-[#1d5ee6] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="flex-1 py-3 px-4 rounded-xl cubicle-btn-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Mic className="w-3.5 h-3.5" />
                     <span>Book Track Session</span>

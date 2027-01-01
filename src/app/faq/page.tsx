@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowUpRight, Minus, Plus, Search, X } from "lucide-react";
+import { ArrowUpRight, Minus, Plus, Search, X } from "@/components/ui/CubicleIcons";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
 import {
@@ -11,7 +11,6 @@ import {
   MaskedTextReveal,
   FizensPillButton,
 } from "@/components/motion/FizensPrimitives";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import {
   EXTENDED_FAQS,
   filterFaqs,
@@ -33,7 +32,6 @@ const platformNumber = (
 ).replace(/[^0-9]/g, "");
 
 export default function FAQPage() {
-  useSmoothScroll();
   const [activeCategory, setActiveCategory] = useState<FAQCategory>("all");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(EXTENDED_FAQS[0].id);
@@ -68,23 +66,17 @@ export default function FAQPage() {
             className="pointer-events-none absolute inset-0 fizens-grid-bg"
           />
           <div className="relative z-10 max-w-[1220px] mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-            <div className="max-w-2xl space-y-5">
-              <FizensReveal y={18} blur={false}>
-                <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
-                  Knowledge Index
-                </p>
-              </FizensReveal>
-
+            <div className="max-w-2xl">
               <MaskedTextReveal
                 as="h1"
-                text="Straight answers before your first room."
+                text="Frequently asked questions."
                 className="font-heading text-4xl sm:text-5xl lg:text-[58px] font-medium text-[#171717] leading-[1.06] tracking-[-0.035em]"
               />
             </div>
 
             <FizensReveal delay={0.14} y={18} className="max-w-sm">
               <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-                Everything about complimentary diagnostics, Paystack billing, private Google Meet rooms, and 24-hour flexible shifts.
+                Answers about trials, payments, Google Meet lessons, and rescheduling.
               </p>
             </FizensReveal>
           </div>
@@ -153,7 +145,7 @@ export default function FAQPage() {
                         <motion.span
                           layoutId="faq-category-rail"
                           transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-[18px] bg-[#0040c1]"
+                          className="absolute inset-0 rounded-[18px] cubicle-surface-cobalt"
                         />
                       )}
                       <span className="relative z-10 text-sm font-medium">
@@ -175,24 +167,21 @@ export default function FAQPage() {
               <CubicleSpatialSurface
                 tone="midnight"
                 apertureRadius={240}
-                className="rounded-[28px] bg-[#060f26] text-white p-7 space-y-5 shadow-[0_22px_56px_rgba(6,15,38,0.2)]"
+                className="rounded-[28px] cubicle-surface-midnight p-7 space-y-5"
               >
                 <div className="space-y-2">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#7aa8ff]">
-                    Direct Coaching Desk
-                  </p>
                   <h2 className="font-heading text-xl font-medium text-white leading-snug">
-                    Need help with DELE/TEF timelines or team plans?
+                    Still have a question?
                   </h2>
                   <p className="text-xs sm:text-sm text-blue-100/72 leading-relaxed">
-                    Our desk responds within 15 minutes during studio hours.
+                    We usually reply within 15 minutes during business hours.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <FizensPillButton
                     href="/contact"
-                    label="Write to Desk"
+                    label="Contact Us"
                     variant="white"
                   />
                   <a
@@ -210,12 +199,11 @@ export default function FAQPage() {
 
             {/* Right Hairline Numbered Dossier Accordion */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="flex items-center justify-between text-xs text-[#71717a] pb-3 border-b border-[#e5ecf8]">
-                <span className="font-mono tabular-nums">
-                  {String(visibleFaqs.length).padStart(2, "0")} /{" "}
-                  {String(EXTENDED_FAQS.length).padStart(2, "0")} ENTRIES SHOWN
-                </span>
-                {(query || activeCategory !== "all") && (
+              {(query || activeCategory !== "all") && (
+                <div className="flex items-center justify-between text-xs text-[#71717a] pb-3 border-b border-[#e5ecf8]">
+                  <span className="font-mono tabular-nums">
+                    {visibleFaqs.length} {visibleFaqs.length === 1 ? "result" : "results"}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -226,8 +214,8 @@ export default function FAQPage() {
                   >
                     Reset filters
                   </button>
-                )}
-              </div>
+                </div>
+              )}
 
               {visibleFaqs.length === 0 ? (
                 <div className="rounded-[28px] bg-[#f7f9ff] p-10 text-center space-y-4">
@@ -244,15 +232,15 @@ export default function FAQPage() {
                         setQuery("");
                         setActiveCategory("all");
                       }}
-                      className="px-5 py-2.5 rounded-full bg-white text-[#0040c1] text-xs font-medium shadow-sm hover:bg-[#eff4ff] transition-colors cursor-pointer"
+                      className="px-5 py-2.5 rounded-full cubicle-btn-glass text-xs font-medium cursor-pointer"
                     >
-                      Show all entries
+                      Show all
                     </button>
                     <Link
                       href="/contact"
-                      className="px-5 py-2.5 rounded-full bg-[#0040c1] text-white text-xs font-medium hover:bg-[#003399] transition-colors"
+                      className="px-5 py-2.5 rounded-full cubicle-btn-primary text-xs font-medium transition-colors"
                     >
-                      Ask Support Desk
+                      Contact Us
                     </Link>
                   </div>
                 </div>
@@ -297,8 +285,8 @@ export default function FAQPage() {
                             }}
                             className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors mt-0.5 ${
                               isOpen
-                                ? "bg-[#0040c1] text-white"
-                                : "bg-white text-[#0040c1] shadow-[0_4px_12px_rgba(0,64,193,0.08)]"
+                                ? "cubicle-surface-cobalt"
+                                : "cubicle-surface-glass text-[#0038d6]"
                             }`}
                           >
                             {isOpen ? <Minus size={15} /> : <Plus size={15} />}

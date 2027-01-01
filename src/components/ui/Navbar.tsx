@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "@/components/ui/CubicleIcons";
 import { useAuth } from "@/lib/AuthContext";
 import { RollingText, ScrollProgressBar } from "@/components/motion/FizensPrimitives";
 
@@ -12,6 +12,32 @@ export default function Navbar() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hiddenNearBottom, setHiddenNearBottom] = useState(false);
+
+  useEffect(() => {
+    const checkNearBottom = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 160) {
+        setHiddenNearBottom(false);
+        return;
+      }
+
+      const remaining = scrollable - window.scrollY;
+      const footer = document.querySelector("footer");
+      const footerNearTop = footer ? footer.getBoundingClientRect().top <= 140 : false;
+      setHiddenNearBottom(footerNearTop || remaining <= 220);
+    };
+
+    checkNearBottom();
+    window.addEventListener("scroll", checkNearBottom, { passive: true });
+    window.addEventListener("resize", checkNearBottom, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", checkNearBottom);
+      window.removeEventListener("resize", checkNearBottom);
+    };
+  }, [pathname]);
+
+  const isHidden = hiddenNearBottom && !menuOpen;
 
   const navItems = [
     { name: "Home", href: "/" },
@@ -25,40 +51,38 @@ export default function Navbar() {
     <>
       <ScrollProgressBar />
 
-      {/* Top-level non-isolated mix-blend-difference brand layer:
-          Pure white mark + Cubicle text invert negatively against ANY background behind the transparent navbar
-          (crisp dark ink over white canvas, luminous high-contrast light over cobalt & midnight sections). */}
-      <div className="fixed top-0 left-0 right-0 z-[55] py-4 pointer-events-none mix-blend-difference">
-        <div className="max-w-[1260px] mx-auto px-6 flex items-center justify-between">
+      {/* Unified frosted glass pill rail (eliminates mix-blend color clash & duplicate occluded links) */}
+      <header
+        aria-hidden={isHidden}
+        className={`fixed top-0 left-0 right-0 z-50 pt-3.5 sm:pt-4 px-4 sm:px-6 bg-transparent pointer-events-none transition-all duration-300 ease-out ${
+          isHidden ? "opacity-0 -translate-y-4 [&_*]:pointer-events-none" : "opacity-100 translate-y-0"
+        }`}
+      >
+        <div className="pointer-events-auto max-w-[1160px] mx-auto h-[58px] px-3 sm:px-4 rounded-full cubicle-surface-glass backdrop-blur-xl flex items-center justify-between gap-4">
+          {/* Brand Logo + Crisp Wordmark */}
           <Link
             href="/"
-            className="pointer-events-auto inline-flex items-center gap-2.5 h-10 group shrink-0 whitespace-nowrap"
+            aria-label="Cubicle Home"
+            className="inline-flex items-center gap-2.5 pl-1.5 pr-2 py-1 shrink-0 group whitespace-nowrap"
           >
             <Image
-              src="/images/cubicle_logo_white.png"
-              alt="Cubicle Logo"
-              width={23}
-              height={24}
-              style={{ width: "23px", height: "24px" }}
-              className="object-contain transition-transform duration-300 group-hover:scale-105"
+              src="/images/cubicle-logo.png"
+              alt=""
+              width={26}
+              height={26}
+              unoptimized
+              style={{ width: "26px", height: "26px" }}
+              className="object-contain block transition-transform duration-300 group-hover:scale-105"
               priority
             />
-            <span className="font-heading font-bold text-lg tracking-tight text-white">
+            <span className="font-heading font-bold text-[17px] leading-none tracking-[-0.02em] text-[#0b1224]">
               Cubicle
             </span>
           </Link>
-        </div>
-      </div>
 
-      {/* Completely transparent floating header shell (no background strip on scroll) */}
-      <header className="fixed top-0 left-0 right-0 z-50 py-4 bg-transparent pointer-events-none">
-        <div className="max-w-[1260px] mx-auto px-6 flex items-center justify-between gap-6">
-          {/* Spacer reserving left brand lockup footprint */}
-          <div className="w-[120px] h-10 shrink-0" aria-hidden="true" />
-
-          {/* Centered floating frosted pill navigation bar */}
+          {/* Centered Desktop Links */}
           <nav
-            className="pointer-events-auto hidden lg:flex items-center gap-1 p-1.5 rounded-full bg-white/82 backdrop-blur-xl border border-[#e5ecf8] shadow-[0_8px_28px_rgba(0,40,140,0.08)]"
+            className="hidden lg:flex items-center gap-0.5"
             aria-label="Primary navigation"
           >
             {navItems.map((item) => {
@@ -71,10 +95,10 @@ export default function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={`group relative px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`group relative px-3.5 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                     isActive
-                      ? "bg-[#eff4ff] text-[#0040c1]"
-                      : "text-[#3f3f46] hover:text-[#0040c1]"
+                      ? "cubicle-pill-ice"
+                      : "text-[#374151] hover:text-[#0038d6]"
                   }`}
                 >
                   <RollingText text={item.name} />
@@ -84,10 +108,10 @@ export default function Navbar() {
             {!loading && !user && (
               <Link
                 href="/login"
-                className={`group relative px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`group relative px-3.5 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                   pathname === "/login"
-                    ? "bg-[#eff4ff] text-[#0040c1]"
-                    : "text-[#3f3f46] hover:text-[#0040c1]"
+                    ? "cubicle-pill-ice"
+                    : "text-[#374151] hover:text-[#0038d6]"
                 }`}
               >
                 <RollingText text="Log In" />
@@ -95,19 +119,19 @@ export default function Navbar() {
             )}
           </nav>
 
-          {/* Right cobalt rounded-full primary CTA */}
-          <div className="pointer-events-auto hidden lg:flex items-center shrink-0">
+          {/* Right Cobalt Primary CTA */}
+          <div className="hidden lg:flex items-center shrink-0">
             {!loading && user ? (
               <Link
                 href="/dashboard"
-                className="group inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#0040c1] hover:bg-[#003399] text-white text-sm font-medium transition-all hover:-translate-y-0.5 shadow-[0_8px_24px_rgba(0,64,193,0.28)] whitespace-nowrap shrink-0"
+                className="group cubicle-btn-primary inline-flex items-center justify-center px-5 py-2 rounded-full text-sm font-medium transition-all hover:-translate-y-0.5 whitespace-nowrap shrink-0"
               >
                 <RollingText text="Dashboard" />
               </Link>
             ) : (
               <Link
                 href="/signup?redirect=/dashboard/book"
-                className="group inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#0040c1] hover:bg-[#003399] text-white text-sm font-medium transition-all hover:-translate-y-0.5 shadow-[0_8px_24px_rgba(0,64,193,0.28)] whitespace-nowrap shrink-0"
+                className="group cubicle-btn-primary inline-flex items-center justify-center px-5 py-2 rounded-full text-sm font-medium transition-all hover:-translate-y-0.5 whitespace-nowrap shrink-0"
               >
                 <RollingText text="Free Trial" />
               </Link>
@@ -115,15 +139,15 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Drawer Trigger */}
-          <div className="pointer-events-auto lg:hidden flex items-center shrink-0">
+          <div className="lg:hidden flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={menuOpen}
-              className="p-2.5 rounded-full bg-white/88 backdrop-blur-md border border-[#e5ecf8] text-[#171717] hover:bg-[#eff4ff] hover:text-[#0040c1] transition-colors cursor-pointer shadow-sm"
+              className="w-10 h-10 rounded-full cubicle-btn-glass text-[#0b1224] flex items-center justify-center transition-colors cursor-pointer"
             >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           </div>
         </div>
@@ -155,7 +179,7 @@ export default function Navbar() {
               <Link
                 href="/dashboard"
                 onClick={() => setMenuOpen(false)}
-                className="w-full py-3.5 rounded-full bg-[#0040c1] text-white text-sm font-medium text-center"
+                className="w-full py-3.5 rounded-full cubicle-btn-primary text-sm font-medium text-center"
               >
                 Dashboard
               </Link>
@@ -164,14 +188,14 @@ export default function Navbar() {
                 <Link
                   href="/signup?redirect=/dashboard/book"
                   onClick={() => setMenuOpen(false)}
-                  className="w-full py-3.5 rounded-full bg-[#0040c1] text-white text-sm font-medium text-center"
+                  className="w-full py-3.5 rounded-full cubicle-btn-primary text-sm font-medium text-center"
                 >
-                  Start Free Trial
+                  Free Trial
                 </Link>
                 <Link
                   href="/login"
                   onClick={() => setMenuOpen(false)}
-                  className="w-full py-3.5 rounded-full bg-[#eff4ff] text-[#0040c1] text-sm font-medium text-center"
+                  className="w-full py-3.5 rounded-full cubicle-btn-glass text-sm font-medium text-center"
                 >
                   Log In
                 </Link>

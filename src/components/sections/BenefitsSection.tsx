@@ -2,13 +2,12 @@
 
 import React, { useRef, useState } from "react";
 import Image from "next/image";
-import { Calendar, CheckCircle2, RefreshCw, Shield, Sparkles } from "lucide-react";
+import { Calendar, CheckCircle2, RefreshCw, Shield, Sparkles } from "@/components/ui/CubicleIcons";
 import {
   AnimatePresence,
   MotionValue,
   motion,
   useScroll,
-  useSpring,
   useTransform,
 } from "motion/react";
 import { CEFR_LEVELS } from "@/lib/marketing-data";
@@ -130,7 +129,7 @@ function StackingBenefitCard({
               key={dot}
               className={`h-1.5 rounded-full transition-all ${
                 dot === index
-                  ? "w-6 bg-[#0040c1]"
+                  ? "w-6 cubicle-bar-cobalt"
                   : dot < index
                   ? "w-2 bg-[#93b4ff]"
                   : "w-2 bg-[#dbe7ff]"
@@ -165,37 +164,21 @@ export default function BenefitsSection() {
     offset: ["start start", "end end"],
   });
 
-  const smoothDeckProgress = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 24,
-    mass: 0.35,
-  });
-
   return (
     <section className="bg-white py-24 sm:py-32 px-6">
       <div className="max-w-[1220px] mx-auto">
         {/* Centered Fizens Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-16 lg:mb-20">
-          <FizensReveal y={24} blur={false}>
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-              Benefit
-            </p>
-          </FizensReveal>
           <MaskedTextReveal
-            text="Experience a Smarter Standard of Coaching"
-            className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1] mb-4"
+            text="Simple, flexible coaching"
+            className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1]"
           />
-          <FizensReveal delay={0.12} y={32}>
-            <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-              Built around fluid schedules, visible CEFR milestones, and unhurried 1-on-1 attention.
-            </p>
-          </FizensReveal>
         </div>
 
         {/* TRUE PARENT-TRACKED FIZENS STICKY STACKING DECK */}
         <div ref={deckRef} className="relative lg:pb-[20vh]">
           {/* STACK CARD 1: Time & Scheduling Control */}
-          <StackingBenefitCard index={0} deckProgress={smoothDeckProgress}>
+          <StackingBenefitCard index={0} deckProgress={scrollYProgress}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* Left: Luminous Soft-Blue Framed UI Showcase with Selective Mesh Grid */}
               <div className="lg:col-span-6">
@@ -209,7 +192,7 @@ export default function BenefitsSection() {
                       <button
                         type="button"
                         onClick={() => setShifted((prev) => !prev)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0040c1] hover:bg-[#003399] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                        className="cubicle-btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap"
                       >
                         <motion.span
                           animate={{ rotate: shifted ? 180 : 0 }}
@@ -276,26 +259,26 @@ export default function BenefitsSection() {
               {/* Right: Fizens Kicker + Display Headline + Checkmarks */}
               <div className="lg:col-span-6 space-y-6">
                 <p className="text-xs font-semibold text-[#0040c1]">
-                  01 · Time &amp; Flexibility
+                  Flexible Scheduling
                 </p>
                 <h3 className="font-heading text-3xl sm:text-4xl font-medium text-[#171717] leading-[1.15] tracking-[-0.025em]">
-                  Save your time and schedule around real life
+                  Schedule around real life
                 </h3>
                 <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-                  Reserve open windows in West Africa Time or shift any paid session up to 24 hours ahead with one tap—no email chains, no forfeited credits.
+                  Book in your local timezone or move any paid lesson free up to 24 hours ahead.
                 </p>
                 <ul className="space-y-3 pt-1">
                   <li className="flex items-center gap-3 text-sm text-[#3f3f46]">
-                    <span className="w-6 h-6 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                       <CheckCircle2 size={15} />
                     </span>
-                    <span>24-hour penalty-free rescheduling on every paid lesson.</span>
+                    <span>Free rescheduling up to 24 hours ahead.</span>
                   </li>
                   <li className="flex items-center gap-3 text-sm text-[#3f3f46]">
-                    <span className="w-6 h-6 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                       <CheckCircle2 size={15} />
                     </span>
-                    <span>Calendar invite and private Google Meet link update instantly.</span>
+                    <span>Calendar invites and Meet links update automatically.</span>
                   </li>
                 </ul>
               </div>
@@ -305,7 +288,7 @@ export default function BenefitsSection() {
           <div aria-hidden="true" className="h-8 lg:h-[34vh]" />
 
           {/* STACK CARD 2: Measurable CEFR Growth */}
-          <StackingBenefitCard index={1} deckProgress={smoothDeckProgress}>
+          <StackingBenefitCard index={1} deckProgress={scrollYProgress}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* Left: Vibrant Electric Cobalt Mesh-Grid Framed CEFR Growth Widget */}
               <div className="lg:col-span-6">
@@ -339,7 +322,7 @@ export default function BenefitsSection() {
                                 <motion.span
                                   layoutId="cefr-stack-pill"
                                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                                  className="absolute inset-0 rounded-full bg-[#0040c1]"
+                                  className="absolute inset-0 rounded-full cubicle-surface-cobalt"
                                 />
                               )}
                               <span className="relative z-10">{item.level}</span>
@@ -372,7 +355,7 @@ export default function BenefitsSection() {
                                 style={{ transformOrigin: "bottom" }}
                                 className={`w-full h-full rounded-t-xl ${
                                   idx === cefrIndex
-                                    ? "bg-[#0040c1]"
+                                    ? "cubicle-bar-cobalt"
                                     : "bg-[#6094ff]"
                                 }`}
                               />
@@ -417,26 +400,26 @@ export default function BenefitsSection() {
               {/* Right: Copy */}
               <div className="lg:col-span-6 space-y-6">
                 <p className="text-xs font-semibold text-[#0040c1]">
-                  02 · Measurable Growth
+                  Clear Progress
                 </p>
                 <h3 className="font-heading text-3xl sm:text-4xl font-medium text-[#171717] leading-[1.15] tracking-[-0.025em]">
-                  Take control of your speaking milestones
+                  Track your speaking milestones
                 </h3>
                 <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-                  Whether preparing for TEF Express Entry, DELE B2, Goethe-Zertifikat, or international leadership rooms, every lesson tracks directly to real oral fluency.
+                  Every lesson builds toward real conversation—whether for TEF, DELE, Goethe, or everyday work.
                 </p>
                 <ul className="space-y-3 pt-1">
                   <li className="flex items-center gap-3 text-sm text-[#3f3f46]">
-                    <span className="w-6 h-6 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                       <CheckCircle2 size={15} />
                     </span>
-                    <span>Live pronunciation feedback before habits set in.</span>
+                    <span>Live pronunciation feedback during every class.</span>
                   </li>
                   <li className="flex items-center gap-3 text-sm text-[#3f3f46]">
-                    <span className="w-6 h-6 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                       <CheckCircle2 size={15} />
                     </span>
-                    <span>98.4% target readiness across timed oral exam simulations.</span>
+                    <span>Timed mock rounds for oral exams.</span>
                   </li>
                 </ul>
               </div>
@@ -446,7 +429,7 @@ export default function BenefitsSection() {
           <div aria-hidden="true" className="h-8 lg:h-[34vh]" />
 
           {/* STACK CARD 3: Dedicated Vetted Human Coaching */}
-          <StackingBenefitCard index={2} deckProgress={smoothDeckProgress}>
+          <StackingBenefitCard index={2} deckProgress={scrollYProgress}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* Left: Deep Cobalt Mesh-Grid Framed Live Coach Showcase */}
               <div className="lg:col-span-6">
@@ -470,10 +453,10 @@ export default function BenefitsSection() {
                           70%+ Student Talk Time
                         </p>
                         <p className="text-xs text-[#52525b]">
-                          Audited tutors · Private Google Meet room
+                          1-on-1 on Google Meet
                         </p>
                       </div>
-                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                      <span className="w-9 h-9 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                         <Shield size={17} />
                       </span>
                     </div>
@@ -484,26 +467,26 @@ export default function BenefitsSection() {
               {/* Right: Copy */}
               <div className="lg:col-span-6 space-y-6">
                 <p className="text-xs font-semibold text-[#0040c1]">
-                  03 · Private Accountability
+                  Vetted Tutors
                 </p>
                 <h3 className="font-heading text-3xl sm:text-4xl font-medium text-[#171717] leading-[1.15] tracking-[-0.025em]">
-                  100% private attention—never crowded classrooms
+                  Private attention, never group classes
                 </h3>
                 <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-                  Every Cubicle coach passes live teaching audits and certification reviews before joining—giving you an unhurried space where you actually speak.
+                  Every tutor is screened for clarity, pacing, and teaching experience so you spend most of the hour speaking.
                 </p>
                 <ul className="space-y-3 pt-1">
                   <li className="flex items-center gap-3 text-sm text-[#3f3f46]">
-                    <span className="w-6 h-6 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                       <Shield size={14} />
                     </span>
-                    <span>Vetted instructors audited for clarity, warmth, and pacing.</span>
+                    <span>Screened tutors focused on live conversation.</span>
                   </li>
                   <li className="flex items-center gap-3 text-sm text-[#3f3f46]">
-                    <span className="w-6 h-6 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                       <Sparkles size={14} />
                     </span>
-                    <span>Permanent session notes and milestones archived in your portal.</span>
+                    <span>Lesson notes saved inside your dashboard.</span>
                   </li>
                 </ul>
               </div>

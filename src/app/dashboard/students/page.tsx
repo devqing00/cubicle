@@ -22,7 +22,7 @@ import {
   X,
   Phone,
   GraduationCap,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import PhoneInput from "@/components/ui/PhoneInput";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
@@ -357,26 +357,20 @@ function StudentsPageInner() {
 
   return (
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
-      <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-          Students
-        </p>
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-          Student Directory
-        </h1>
-      </div>
+      <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+        Students
+      </h1>
 
       {/* 4-Metric Hairline KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: "Active Students", value: summaryKpis.totalStudents, sub: "Enrolled roster" },
-          { label: "Completed Lessons", value: summaryKpis.totalCompleted, sub: "Across cohort" },
+          { label: "Active Students", value: summaryKpis.totalStudents },
+          { label: "Completed Lessons", value: summaryKpis.totalCompleted },
           {
-            label: "Recognized Tuition",
+            label: "Total Revenue",
             value: formatNairaCompact(summaryKpis.totalRevenue),
-            sub: "Paid + completed",
           },
-          { label: "Language Tracks", value: summaryKpis.activeTracks, sub: "Active curricula" },
+          { label: "Languages", value: summaryKpis.activeTracks },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -388,7 +382,6 @@ function StudentsPageInner() {
             <p className="font-heading text-3xl font-bold text-[#060f26] mt-2 tabular-nums">
               {kpi.value}
             </p>
-            <p className="text-[11px] text-[#7c8fa8] mt-1">{kpi.sub}</p>
           </div>
         ))}
       </div>
@@ -396,17 +389,12 @@ function StudentsPageInner() {
       {/* Interactive Cohort Language Distribution Bar */}
       <CubicleSpatialSurface
         tone="midnight"
-        className="rounded-[24px] bg-[#060f26] border border-[#193064] p-5 sm:p-6 text-white"
+        className="rounded-[24px] cubicle-surface-midnight p-5 sm:p-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#7ab2ff]">
-              Languages Taught
-            </p>
-            <h2 className="font-heading text-lg font-bold text-white mt-0.5">
-              Click a language segment to filter students
-            </h2>
-          </div>
+          <h2 className="font-heading text-lg font-bold text-white">
+            By Language
+          </h2>
           {languageFilter !== "All" && (
             <button
               type="button"
@@ -530,7 +518,7 @@ function StudentsPageInner() {
                     <tr key={s.uid} className="hover:bg-[#f9fbff] transition-colors">
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-[#060f26] text-white font-heading text-xs font-bold flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-xl cubicle-surface-midnight font-heading text-xs font-bold flex items-center justify-center shrink-0">
                             {(s.displayName || s.email || "S").charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
@@ -591,7 +579,7 @@ function StudentsPageInner() {
                             type="button"
                             onClick={() => setScheduleTarget(s)}
                             aria-label={`Schedule lesson for ${s.displayName}`}
-                            className="p-2 rounded-lg bg-[#eef4ff] hover:bg-[#0040c1] text-[#0040c1] hover:text-white transition-colors cursor-pointer"
+                            className="p-2 rounded-lg cubicle-btn-glass cursor-pointer"
                           >
                             <CalendarPlus className="w-3.5 h-3.5" />
                           </button>
@@ -625,14 +613,9 @@ function StudentsPageInner() {
               className="w-full max-w-lg bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-5 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                    Student Profile
-                  </p>
-                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
-                    Edit {editTarget.displayName}
-                  </h3>
-                </div>
+                <h3 className="font-heading text-xl font-bold text-[#060f26]">
+                  Edit {editTarget.displayName}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setEditTarget(null)}
@@ -717,7 +700,7 @@ function StudentsPageInner() {
                   <button
                     type="submit"
                     disabled={savingEdit}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer"
                   >
                     {savingEdit ? "Saving..." : "Save Profile"}
                   </button>
@@ -776,7 +759,7 @@ function StudentsPageInner() {
                   <button
                     type="submit"
                     disabled={savingNotes}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer"
                   >
                     {savingNotes ? "Saving..." : "Save Notes"}
                   </button>
@@ -798,14 +781,9 @@ function StudentsPageInner() {
               className="w-full max-w-lg bg-white border border-[#dce6f8] rounded-[24px] p-6 space-y-4 max-h-[85vh] overflow-y-auto"
             >
               <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                    Booking History
-                  </p>
-                  <h3 className="font-heading text-xl font-bold text-[#060f26] mt-0.5">
-                    {historyTarget.displayName}
-                  </h3>
-                </div>
+                <h3 className="font-heading text-xl font-bold text-[#060f26]">
+                  {historyTarget.displayName}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setHistoryTarget(null)}
@@ -912,7 +890,7 @@ function StudentsPageInner() {
                     }
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#dce6f8] bg-[#f8fbff] text-xs text-[#060f26]"
                   >
-                    <option value="trial">Discovery Trial (30m)</option>
+                    <option value="trial">Free Trial (30m)</option>
                     <option value="standard">Standard 60m (₦15,000)</option>
                     <option value="intensive">Intensive 90m (₦25,000)</option>
                   </select>
@@ -928,7 +906,7 @@ function StudentsPageInner() {
                   <button
                     type="submit"
                     disabled={savingSchedule}
-                    className="px-5 py-2.5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl cubicle-btn-primary text-xs font-semibold cursor-pointer"
                   >
                     {savingSchedule ? "Scheduling..." : "Confirm Session"}
                   </button>

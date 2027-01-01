@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/CubicleIcons";
 import { AnimatePresence, motion } from "motion/react";
 import { BillingMode, PRICING_TIERS, computeTierPricing } from "@/lib/marketing-data";
 import {
@@ -20,13 +20,8 @@ export default function PricingSection() {
         {/* Centered Fizens Header + Mode Switcher */}
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-6">
           <div>
-            <FizensReveal y={24} blur={false}>
-              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-                Pricing
-              </p>
-            </FizensReveal>
             <MaskedTextReveal
-              text="Start Free. Pay Per Session With Total Control."
+              text="Simple, pay-as-you-go pricing."
               className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1]"
             />
           </div>
@@ -50,7 +45,7 @@ export default function PricingSection() {
                 <motion.span
                   layoutId="pricing-billing-pill"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#0040c1]"
+                  className="absolute inset-0 rounded-full cubicle-btn-primary"
                 />
               )}
               <span className="relative z-10">Single Session</span>
@@ -69,7 +64,7 @@ export default function PricingSection() {
                 <motion.span
                   layoutId="pricing-billing-pill"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#0040c1]"
+                  className="absolute inset-0 rounded-full cubicle-btn-primary"
                 />
               )}
               <span className="relative z-10">4-Session Pack · Save 10%</span>

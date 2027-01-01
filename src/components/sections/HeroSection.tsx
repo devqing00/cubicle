@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Video,
   Volume2,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { LANGUAGE_PRESETS, LanguageId, getLanguagePreset } from "@/lib/marketing-data";
 import {
   CountUpMetric,
@@ -29,9 +29,9 @@ import {
 const FIZENS_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const heroBannerPhrases = [
-  "LANGUAGE COACHING",
-  "LIVE FLUENCY",
-  "GOOGLE MEET STUDIO",
+  "1-ON-1 LESSONS",
+  "LIVE SPEAKING",
+  "GOOGLE MEET",
   "SPANISH · FRENCH · GERMAN · ENGLISH",
 ];
 
@@ -50,28 +50,23 @@ export default function HeroSection() {
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 84,
-    damping: 20,
-    mass: 0.45,
-  });
 
-  // Framer Motion scroll-velocity reactive skew on the giant cobalt marquee
+  // Scroll-velocity reactive skew on the giant cobalt marquee
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, { damping: 35, stiffness: 260 });
   const marqueeSkew = useTransform(smoothVelocity, [-1800, 1800], [-6, 6]);
 
-  // Dramatic Fizens scroll choreography: tilted phone straightens & zooms while columns split & banner expands
-  const phoneRotate = useTransform(smoothScroll, [0, 0.85], [12, -4]);
-  const phoneY = useTransform(smoothScroll, [0, 1], [0, -148]);
-  const phoneScale = useTransform(smoothScroll, [0, 0.72], [1, 1.09]);
-  const leftColY = useTransform(smoothScroll, [0, 1], [0, -72]);
-  const leftColX = useTransform(smoothScroll, [0, 1], [0, -52]);
-  const rightColY = useTransform(smoothScroll, [0, 1], [0, -108]);
-  const rightColX = useTransform(smoothScroll, [0, 1], [0, 52]);
-  const bannerScale = useTransform(smoothScroll, [0, 0.72], [0.93, 1.03]);
-  const bannerY = useTransform(smoothScroll, [0, 1], [0, -34]);
-  const bannerTextShift = useTransform(smoothScroll, [0, 1], [0, -540]);
+  // Direct Lenis-interpolated scroll choreography (no double-spring lag)
+  const phoneRotate = useTransform(scrollYProgress, [0, 0.85], [12, -4]);
+  const phoneY = useTransform(scrollYProgress, [0, 1], [0, -148]);
+  const phoneScale = useTransform(scrollYProgress, [0, 0.72], [1, 1.09]);
+  const leftColY = useTransform(scrollYProgress, [0, 1], [0, -72]);
+  const leftColX = useTransform(scrollYProgress, [0, 1], [0, -52]);
+  const rightColY = useTransform(scrollYProgress, [0, 1], [0, -108]);
+  const rightColX = useTransform(scrollYProgress, [0, 1], [0, 52]);
+  const bannerScale = useTransform(scrollYProgress, [0, 0.72], [0.93, 1.03]);
+  const bannerY = useTransform(scrollYProgress, [0, 1], [0, -34]);
+  const bannerTextShift = useTransform(scrollYProgress, [0, 1], [0, -540]);
 
   return (
     <section
@@ -227,7 +222,7 @@ export default function HeroSection() {
                               <motion.span
                                 layoutId="hero-phone-lang-tab"
                                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                                className="absolute inset-0 rounded-full bg-[#0040c1]"
+                                className="absolute inset-0 rounded-full cubicle-btn-primary"
                               />
                             )}
                             <span className="relative z-10">{preset.id.toUpperCase()}</span>
@@ -251,7 +246,7 @@ export default function HeroSection() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -6, scale: 0.98 }}
                       transition={{ duration: 0.22, ease: FIZENS_EASE }}
-                      className="relative rounded-[20px] bg-gradient-to-br from-[#071f66] via-[#0040c1] to-[#3478ff] text-white p-4 mb-4 overflow-hidden shadow-[0_14px_28px_rgba(0,64,193,0.28)]"
+                      className="relative rounded-[20px] cubicle-surface-cobalt p-4 mb-4 overflow-hidden"
                     >
                       {/* Geometric diagonal sheen like Fizens Card */}
                       <div
@@ -259,7 +254,7 @@ export default function HeroSection() {
                         className="pointer-events-none absolute -right-6 -top-8 w-28 h-44 rotate-[18deg] bg-white/12"
                       />
                       <div className="relative z-10 flex items-center justify-between text-[10px] text-blue-100 mb-3">
-                        <span className="font-medium">Cubicle Studio</span>
+                        <span className="font-medium">Cubicle</span>
                         <span className="font-mono">{activePreset.levelRange}</span>
                       </div>
                       <p className="relative z-10 font-heading text-lg font-semibold leading-tight mb-1">
@@ -278,22 +273,22 @@ export default function HeroSection() {
                   {/* 3 Circular Quick-Action Buttons (mirrors Top-up / Withdraw / Transfer) */}
                   <div className="grid grid-cols-3 gap-2 mb-4 text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center">
+                      <span className="w-9 h-9 rounded-full cubicle-pill-ice flex items-center justify-center">
                         <Video size={14} />
                       </span>
                       <span className="text-[10px] text-[#52525b] font-medium">Meet</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center">
+                      <span className="w-9 h-9 rounded-full cubicle-pill-ice flex items-center justify-center">
                         <Volume2 size={14} />
                       </span>
-                      <span className="text-[10px] text-[#52525b] font-medium">Cadence</span>
+                      <span className="text-[10px] text-[#52525b] font-medium">Audio</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <span className="w-9 h-9 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center">
+                      <span className="w-9 h-9 rounded-full cubicle-pill-ice flex items-center justify-center">
                         <RefreshCw size={14} />
                       </span>
-                      <span className="text-[10px] text-[#52525b] font-medium">Shift</span>
+                      <span className="text-[10px] text-[#52525b] font-medium">Reschedule</span>
                     </div>
                   </div>
 
@@ -310,7 +305,7 @@ export default function HeroSection() {
 
                     <div className="flex items-center justify-between gap-2 rounded-xl bg-[#f7f9ff] p-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-full bg-[#171717] text-white flex items-center justify-center shrink-0">
+                        <span className="w-7 h-7 rounded-full cubicle-surface-midnight flex items-center justify-center shrink-0">
                           <Calendar size={12} />
                         </span>
                         <div className="min-w-0">
@@ -330,7 +325,7 @@ export default function HeroSection() {
 
                     <div className="flex items-center justify-between gap-2 rounded-xl bg-[#fafafa] p-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-full bg-[#eff4ff] text-[#0040c1] flex items-center justify-center shrink-0">
+                        <span className="w-7 h-7 rounded-full cubicle-pill-ice flex items-center justify-center shrink-0">
                           <MessageSquare size={12} />
                         </span>
                         <div className="min-w-0">
@@ -352,7 +347,7 @@ export default function HeroSection() {
                   {/* Bottom Dock */}
                   <div className="mt-3 pt-2.5 border-t border-[#f1f5f9] flex items-center justify-around text-[#94a3b8]">
                     <Clock size={13} className="text-[#0040c1]" />
-                    <span className="w-8 h-8 rounded-full bg-[#0040c1] text-white flex items-center justify-center shadow-[0_6px_14px_rgba(0,64,193,0.35)]">
+                    <span className="w-8 h-8 rounded-full cubicle-surface-cobalt flex items-center justify-center">
                       <Video size={13} />
                     </span>
                     <MessageSquare size={13} />
@@ -387,7 +382,7 @@ export default function HeroSection() {
               </motion.div>
 
               <p className="text-[15px] sm:text-base text-[#3f3f46] leading-relaxed max-w-xs">
-                Trade passive streaks for real conversation. Book vetted 1-on-1 tutors on Google Meet with no subscriptions.
+                Book 1-on-1 language lessons on Google Meet. Pay per session, no subscriptions.
               </p>
             </motion.div>
 
@@ -422,7 +417,7 @@ export default function HeroSection() {
               </div>
 
               <p className="text-xs text-[#71717a] leading-relaxed max-w-[230px]">
-                Live 1-on-1 spoken hours completed by global learners across 4 language tracks.
+                1-on-1 speaking hours completed.
               </p>
             </motion.div>
           </motion.div>

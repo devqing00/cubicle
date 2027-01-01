@@ -1,31 +1,26 @@
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
-import FizensLoader from "@/components/motion/FizensLoader";
-import HeroSection from "@/components/sections/HeroSection";
-import StatementSection from "@/components/sections/StatementSection";
-import FeaturesBentoSection from "@/components/sections/FeaturesBentoSection";
-import BenefitsSection from "@/components/sections/BenefitsSection";
-import MetricsTestimonialsSection from "@/components/sections/MetricsTestimonialsSection";
-import PricingSection from "@/components/sections/PricingSection";
-import BriefingsSection from "@/components/sections/BriefingsSection";
-import FAQSection from "@/components/sections/FAQSection";
-import CTASection from "@/components/sections/CTASection";
+import HomeHero from "@/components/home/HomeHero";
+import InstructorStorySection from "@/components/home/InstructorStorySection";
+import StandoutSection from "@/components/home/StandoutSection";
+import BookingJourneySection from "@/components/home/BookingJourneySection";
+import SocialProofSection from "@/components/home/SocialProofSection";
+import HomePricingSection from "@/components/home/HomePricingSection";
+import { FaqStructuredData } from "@/components/seo/JsonLd";
+import { HOME_FAQS } from "@/lib/marketing-data";
 
 export default function Home() {
   return (
     <>
-      <FizensLoader />
+      <FaqStructuredData items={HOME_FAQS} />
       <Navbar />
-      <main>
-        <HeroSection />
-        <StatementSection />
-        <FeaturesBentoSection />
-        <BenefitsSection />
-        <MetricsTestimonialsSection />
-        <PricingSection />
-        <BriefingsSection />
-        <FAQSection />
-        <CTASection />
+      <main className="bg-[#fcfaf7] text-[#0b1224] overflow-x-clip">
+        <HomeHero />
+        <InstructorStorySection />
+        <StandoutSection />
+        <BookingJourneySection />
+        <SocialProofSection />
+        <HomePricingSection />
       </main>
       <Footer />
     </>

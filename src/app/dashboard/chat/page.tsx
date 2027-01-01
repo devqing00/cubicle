@@ -25,7 +25,7 @@ import {
   ExternalLink,
   ChevronLeft,
   Clock,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import ConfirmationModal from "@/components/ui/ConfirmationModal";
 import { sendAppNotification } from "@/lib/notifications";
@@ -292,14 +292,9 @@ function ChatPageInner() {
   return (
     <div className="max-w-6xl mx-auto w-full space-y-5 pb-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1">
-            Messages
-          </p>
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-[#060f26]">
-            {isTutor ? "Student Messages" : "Tutor Messaging"}
-          </h1>
-        </div>
+        <h1 className="font-heading text-3xl font-bold tracking-tight text-[#060f26]">
+          Messages
+        </h1>
 
         {!isTutor && (
           <a
@@ -310,7 +305,7 @@ function ChatPageInner() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#dce6f8] hover:border-[#0040c1] text-xs font-semibold text-[#060f26] transition-colors self-start sm:self-auto"
           >
-            <span>WhatsApp Handoff</span>
+            <span>Open WhatsApp</span>
             <ExternalLink className="w-3.5 h-3.5 text-[#0040c1]" />
           </a>
         )}
@@ -321,7 +316,7 @@ function ChatPageInner() {
         {/* Left Midnight-Cobalt Thread Rail (Shown for Tutor, or compact contact card for Student) */}
         {isTutor && (
           <aside
-            className={`lg:col-span-4 bg-[#060f26] text-white flex flex-col border-r border-[#172b59] ${
+            className={`lg:col-span-4 cubicle-sidebar-midnight flex flex-col ${
               mobileShowMessages ? "hidden lg:flex" : "flex"
             }`}
           >
@@ -354,7 +349,7 @@ function ChatPageInner() {
                         <motion.span
                           layoutId="chat-rail-tab"
                           transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-lg bg-[#2970ff]"
+                          className="absolute inset-0 rounded-lg cubicle-btn-primary"
                         />
                       )}
                       <span className="relative z-10">{t}</span>
@@ -382,14 +377,14 @@ function ChatPageInner() {
                       }}
                       className={`w-full text-left p-4 transition-colors cursor-pointer relative ${
                         selected
-                          ? "bg-[#112452]"
+                          ? "bg-white/[0.1] shadow-[inset_0_1px_0_rgba(191,219,254,0.18)]"
                           : "hover:bg-white/5"
                       }`}
                     >
                       {selected && (
                         <motion.span
                           layoutId="chat-active-thread-bar"
-                          className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#2970ff]"
+                          className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full cubicle-bar-cobalt"
                         />
                       )}
                       <div className="flex items-center justify-between gap-2">
@@ -432,7 +427,7 @@ function ChatPageInner() {
                   <ChevronLeft className="w-4 h-4" />
                 </button>
               )}
-              <div className="w-10 h-10 rounded-xl bg-[#060f26] text-white font-heading text-sm font-bold flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl cubicle-surface-midnight font-heading text-sm font-bold flex items-center justify-center shrink-0">
                 {(isTutor
                   ? activeThread?.studentName || "S"
                   : activeThread?.tutorName || "C"
@@ -449,7 +444,7 @@ function ChatPageInner() {
                 <p className="font-mono text-[11px] text-[#6d7f9c] truncate">
                   {isTutor
                     ? activeThread?.studentEmail || "Private 1-on-1 thread"
-                    : "Typical reply under 2 hours · Direct studio inbox"}
+                    : "Usually replies within 2 hours"}
                 </p>
               </div>
             </div>
@@ -490,20 +485,14 @@ function ChatPageInner() {
               <div className="h-full flex flex-col items-center justify-center text-center py-16">
                 <MessageSquare className="w-8 h-8 text-[#0040c1] mb-3" />
                 <p className="font-heading text-base font-bold text-[#060f26]">
-                  Choose a conversation
-                </p>
-                <p className="text-xs text-[#6d7f9c] mt-1">
-                  Select a student thread from the left rail to read and reply.
+                  Select a conversation
                 </p>
               </div>
             ) : activeMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center py-16">
                 <MessageSquare className="w-8 h-8 text-[#0040c1] mb-3" />
                 <p className="font-heading text-base font-bold text-[#060f26]">
-                  Start the conversation
-                </p>
-                <p className="text-xs text-[#6d7f9c] mt-1">
-                  Share pre-lesson notes, speaking prompts, or schedule adjustments here.
+                  No messages yet. Say hello to start.
                 </p>
               </div>
             ) : (
@@ -519,7 +508,7 @@ function ChatPageInner() {
                     <div
                       className={`max-w-[82%] sm:max-w-[70%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                         isMine
-                          ? "bg-[#0040c1] text-white rounded-br-sm"
+                          ? "cubicle-surface-cobalt rounded-br-sm"
                           : "bg-white border border-[#dce6f8] text-[#060f26] rounded-bl-sm"
                       }`}
                     >
@@ -546,7 +535,7 @@ function ChatPageInner() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={!activeThreadId || sending}
-              placeholder="Write a message to your studio channel..."
+              placeholder="Write a message..."
               aria-label="Message input"
               className="flex-1 px-4 py-3 rounded-xl bg-[#f6f9ff] border border-[#dce6f8] text-sm text-[#060f26] placeholder:text-[#7c8fa8] focus:outline-none focus:border-[#0040c1] disabled:opacity-50"
             />
@@ -554,7 +543,7 @@ function ChatPageInner() {
               type="submit"
               disabled={!draft.trim() || !activeThreadId || sending}
               aria-label="Send message"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Send</span>

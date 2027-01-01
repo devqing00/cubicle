@@ -1,10 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Plus_Jakarta_Sans, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import { Toaster } from "sonner";
 import TactileProvider from "@/components/providers/TactileProvider";
+import FizensLoader from "@/components/motion/FizensLoader";
+import { GlobalStructuredData } from "@/components/seo/JsonLd";
+import {
+  DEFAULT_KEYWORDS,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/seo";
 
 const freigeist = localFont({
   src: [
@@ -39,15 +48,60 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0040c1",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
-  title: "Cubicle — 1-on-1 Language Coaching Built for Real Conversations",
-  description:
-    "Book private 1-on-1 Spanish, French, German, and Executive English lessons on Google Meet. No subscriptions, instant room links, and direct WhatsApp coaching.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: DEFAULT_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "Education",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: "Cubicle — 1-on-1 Language Coaching Built for Real Conversations",
-    description:
-      "Private 1-on-1 language sessions tailored to your career, exams, and travel goals—with flexible scheduling and no lock-in.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
     type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: "/opengraph-image.png",
+        width: 1200,
+        height: 630,
+        alt: SITE_TITLE,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/opengraph-image.png"],
   },
 };
 
@@ -61,11 +115,11 @@ export default function RootLayout({
       lang="en"
       className={`${freigeist.variable} ${jakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="antialiased selection:bg-[#0040C1] selection:text-white">
+      <body className="antialiased selection:bg-[#0040c1] selection:text-white">
+        <GlobalStructuredData />
+        <FizensLoader />
         <TactileProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
+          <AuthProvider>{children}</AuthProvider>
           <Toaster position="top-center" richColors />
         </TactileProvider>
       </body>

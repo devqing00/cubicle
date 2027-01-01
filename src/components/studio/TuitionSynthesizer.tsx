@@ -38,17 +38,14 @@ export function TuitionSynthesizer() {
       tone="midnight"
       enableTilt
       apertureRadius={310}
-      className="rounded-[34px] bg-[#060f26] text-white p-7 sm:p-9 shadow-[0_32px_84px_rgba(6,15,38,0.28)]"
+      className="rounded-[34px] cubicle-surface-midnight p-7 sm:p-9"
     >
       <div className="space-y-6">
         {/* Instrument Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.09em] text-[#7aa8ff]">
-              Monthly Lesson Estimator
-            </p>
-            <p className="text-xs text-blue-100/70 mt-0.5">
-              Choose your lesson length and weekly pace to estimate your monthly cost
+              Monthly Cost Estimator
             </p>
           </div>
           <div
@@ -157,7 +154,7 @@ export function TuitionSynthesizer() {
                       <motion.span
                         layoutId="pricing-calc-cadence"
                         transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-[#0040c1]"
+                        className="absolute inset-0 rounded-xl cubicle-surface-cobalt"
                       />
                     )}
                     <span className="relative z-10">{count}× / wk</span>
@@ -187,7 +184,7 @@ export function TuitionSynthesizer() {
               </AnimatePresence>
 
               <p className="text-xs text-blue-100/72 tabular-nums pt-1">
-                {estimate.monthlySessions} live rooms · {estimate.monthlyHours} speaking hours / month
+                {estimate.monthlySessions} lessons · {estimate.monthlyHours} hours / month
               </p>
 
               {billingMode === "bundle" ? (

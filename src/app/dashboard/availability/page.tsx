@@ -11,7 +11,7 @@ import {
   CalendarOff,
   Clock,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 import {
@@ -186,20 +186,15 @@ function AvailabilityPageInner() {
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-            Weekly Hours
-          </p>
-          <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-            Availability
-          </h1>
-        </div>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+          Availability
+        </h1>
 
         <button
           type="button"
           disabled={saving || loading}
           onClick={handleSave}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 self-start sm:self-auto"
         >
           <Save className="w-4 h-4" />
           <span>{saving ? "Syncing..." : "Save Schedule"}</span>
@@ -209,7 +204,7 @@ function AvailabilityPageInner() {
       {/* Live Interactive Weekly Capacity Bar Chart */}
       <CubicleSpatialSurface
         tone="midnight"
-        className="rounded-[26px] bg-[#060f26] border border-[#193064] p-6 sm:p-7 text-white"
+        className="rounded-[26px] cubicle-surface-midnight p-6 sm:p-7"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <div className="lg:col-span-4 space-y-4">
@@ -272,7 +267,7 @@ function AvailabilityPageInner() {
                         animate={{ height: `${heightPct}%` }}
                         transition={{ type: "spring", stiffness: 320, damping: 26 }}
                         className={`w-full rounded-lg ${
-                          bar.active ? "bg-[#2970ff]" : "bg-white/15"
+                          bar.active ? "cubicle-bar-cobalt" : "bg-white/15"
                         }`}
                       />
                     </div>
@@ -301,7 +296,7 @@ function AvailabilityPageInner() {
                 Recurring Weekly Hours
               </h2>
               <p className="text-xs text-[#6d7f9c] mt-0.5">
-                All windows operate in West Africa Time (Africa/Lagos · WAT).
+                Times in WAT (Africa/Lagos)
               </p>
             </div>
             <Clock className="w-4 h-4 text-[#0040c1]" />
@@ -328,7 +323,7 @@ function AvailabilityPageInner() {
                       onClick={() => toggleDay(day.id)}
                       className={`w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer flex items-center ${
                         cfg.active
-                          ? "bg-[#0040c1] justify-end"
+                          ? "cubicle-surface-cobalt justify-end"
                           : "bg-[#d5e0f2] justify-start"
                       }`}
                     >
@@ -388,7 +383,7 @@ function AvailabilityPageInner() {
                 Date Exceptions
               </h2>
               <p className="text-xs text-[#6d7f9c] mt-0.5">
-                Block specific holidays or examination dates.
+                Block specific dates.
               </p>
             </div>
             <CalendarOff className="w-4 h-4 text-[#0040c1]" />
@@ -431,7 +426,7 @@ function AvailabilityPageInner() {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 rounded-xl bg-[#060f26] hover:bg-[#132248] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl cubicle-btn-dark text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Blocked Date</span>

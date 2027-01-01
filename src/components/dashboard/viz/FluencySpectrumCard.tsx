@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Compass, Sparkles } from "lucide-react";
+import { Compass, Sparkles } from "@/components/ui/CubicleIcons";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 import type { FluencyProfile } from "@/lib/dashboard-analytics";
 
@@ -47,22 +47,22 @@ export function FluencySpectrumCard({ profile }: FluencySpectrumCardProps) {
       tone="midnight"
       enableTilt
       apertureRadius={240}
-      className="h-full flex-1 rounded-[26px] bg-[#060f26] border border-white/10 p-6 sm:p-7 text-white flex flex-col justify-between"
+      className="h-full flex-1 rounded-[26px] cubicle-surface-midnight p-6 sm:p-7 flex flex-col justify-between"
     >
       <div className="flex flex-col h-full justify-between gap-5">
         {/* Top Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7ab2ff]">
-              Fluency Spectrum · CEFR {profile.currentCefr} → {profile.nextCefr}
+              CEFR {profile.currentCefr} → {profile.nextCefr}
             </p>
             <h2 className="mt-1.5 font-heading text-xl font-bold tracking-tight text-white">
-              5-Axis Speaking Radar
+              Speaking Skills
             </h2>
           </div>
           <div className="text-right shrink-0">
             <span className="font-mono text-[10px] uppercase tracking-wider text-white/55 block">
-              Composite
+              Overall
             </span>
             <span className="font-heading text-2xl font-bold text-white tabular-nums">
               {profile.overallIndex}
@@ -222,7 +222,7 @@ export function FluencySpectrumCard({ profile }: FluencySpectrumCardProps) {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#7ab2ff]">
               <Sparkles className="w-3 h-3" />
-              Next Coach Drill · {selectedAxis.label}
+              Focus Area · {selectedAxis.label}
             </span>
             <span className="font-mono text-[11px] font-bold text-white tabular-nums">
               {selectedAxis.score}/100
@@ -250,7 +250,7 @@ export function FluencySpectrumCard({ profile }: FluencySpectrumCardProps) {
                     key={step}
                     className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md tabular-nums ${
                       isCurrent
-                        ? "bg-[#2970ff] text-white font-bold"
+                        ? "cubicle-surface-cobalt font-bold"
                         : isReached
                           ? "text-[#9ec5ff] font-semibold"
                           : "text-white/30"

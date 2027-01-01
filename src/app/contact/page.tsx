@@ -10,7 +10,7 @@ import {
   Globe2,
   Mail,
   MessageSquare,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
 import {
@@ -19,7 +19,6 @@ import {
   ScrollScaleReveal,
   RollingText,
 } from "@/components/motion/FizensPrimitives";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import { validateQuickStartEmail } from "@/lib/marketing-data";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 import journalImg from "@/assets/images/cubicle_journal_briefing_1795786174775.jpg";
@@ -31,31 +30,27 @@ const platformNumber = (
 const inquiryTopics = [
   {
     id: "Free Trial",
-    desk: "Onboarding Team",
+    desk: "Onboarding",
     sla: "Under 15 mins",
-    placeholder:
-      "Share your target language (Spanish, French, German, or English) and ideal weekday/weekend time window...",
+    placeholder: "Target language and preferred time...",
   },
   {
     id: "Exam Prep",
-    desk: "DELE / TEF / Goethe Desk",
+    desk: "Exam Prep",
     sla: "Under 20 mins",
-    placeholder:
-      "Tell us your exam target (e.g., TEF Canada CLB 7, DELE B2, Goethe B1) and your planned test date...",
+    placeholder: "Your exam (TEF, DELE, Goethe) and test date...",
   },
   {
     id: "Corporate Teams",
-    desk: "Executive Accounts",
-    sla: "Same business day",
-    placeholder:
-      "Let us know your team size, target languages, and whether you prefer weekly 60m or 90m coaching blocks...",
+    desk: "Teams",
+    sla: "Same day",
+    placeholder: "Team size and target languages...",
   },
   {
     id: "Scheduling",
-    desk: "Student Operations",
+    desk: "Scheduling",
     sla: "Under 15 mins",
-    placeholder:
-      "Include your booking reference or preferred timezone shift so our operations desk can adjust your room...",
+    placeholder: "Booking reference or preferred new time...",
   },
 ] as const;
 
@@ -84,7 +79,6 @@ function readDeskClocks(): DeskClocks {
 }
 
 export default function ContactPage() {
-  useSmoothScroll();
   const [topicId, setTopicId] = useState<TopicId>("Free Trial");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -150,21 +144,15 @@ export default function ContactPage() {
           />
           <div className="relative z-10 max-w-[1160px] mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="max-w-2xl space-y-5">
-              <FizensReveal y={18} blur={false}>
-                <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
-                  Student &amp; Executive Desk
-                </p>
-              </FizensReveal>
-
               <MaskedTextReveal
                 as="h1"
-                text="Let’s plan your fluency roadmap."
+                text="Get in touch."
                 className="font-heading text-4xl sm:text-5xl lg:text-[60px] font-medium text-[#171717] leading-[1.06] tracking-[-0.035em]"
               />
 
               <FizensReveal delay={0.14} y={18}>
                 <p className="text-base sm:text-lg text-[#52525b] leading-relaxed">
-                  Questions about private exam preparation, corporate team coaching, or live scheduling? Route your note below or message our desk directly on WhatsApp.
+                  Questions about lessons, exams, or scheduling? Send a note or message us on WhatsApp.
                 </p>
               </FizensReveal>
             </div>
@@ -222,7 +210,7 @@ export default function ContactPage() {
                       exit={{ opacity: 0, y: -12 }}
                       className="my-auto py-8 text-center space-y-5"
                     >
-                      <div className="w-14 h-14 rounded-2xl bg-[#0040c1] text-white flex items-center justify-center mx-auto shadow-[0_12px_28px_rgba(0,64,193,0.24)]">
+                      <div className="w-14 h-14 rounded-2xl cubicle-surface-cobalt flex items-center justify-center mx-auto">
                         <CheckCircle2 size={26} />
                       </div>
                       <div className="space-y-2 max-w-md mx-auto">
@@ -230,11 +218,11 @@ export default function ContactPage() {
                           Message received, {submittedRecord.name}.
                         </h2>
                         <p className="text-sm text-[#52525b] leading-relaxed">
-                          Our coaching desk has logged your{" "}
+                          We received your{" "}
                           <strong className="font-medium text-[#171717]">
                             {submittedRecord.topic}
                           </strong>{" "}
-                          note and will reply to{" "}
+                          message and will reply to{" "}
                           <strong className="font-medium text-[#171717]">
                             {submittedRecord.email}
                           </strong>{" "}
@@ -244,7 +232,7 @@ export default function ContactPage() {
                       <button
                         type="button"
                         onClick={() => setSubmittedRecord(null)}
-                        className="px-6 py-3 rounded-full bg-white hover:bg-[#eff4ff] text-[#0040c1] text-xs font-medium shadow-sm transition-colors cursor-pointer"
+                        className="px-6 py-3 rounded-full cubicle-btn-glass text-xs font-medium cursor-pointer"
                       >
                         Send another inquiry
                       </button>
@@ -259,7 +247,7 @@ export default function ContactPage() {
                     >
                       <div className="space-y-3">
                         <h2 className="font-heading text-2xl font-medium text-[#171717]">
-                          Send an Inquiry
+                          Send a message
                         </h2>
 
                         {/* Interactive Topic Router */}
@@ -291,7 +279,7 @@ export default function ContactPage() {
                                       stiffness: 420,
                                       damping: 32,
                                     }}
-                                    className="absolute inset-0 rounded-full bg-[#0040c1]"
+                                    className="absolute inset-0 rounded-full cubicle-surface-cobalt"
                                   />
                                 )}
                                 <span className="relative z-10">{item.id}</span>
@@ -379,10 +367,10 @@ export default function ContactPage() {
                         <button
                           type="submit"
                           disabled={submitting}
-                          className="group w-full py-4 px-7 rounded-full bg-[#0040c1] hover:bg-[#003399] text-white text-sm font-medium transition-colors disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2 shadow-[0_14px_30px_rgba(0,64,193,0.22)]"
+                          className="group w-full py-4 px-7 rounded-full cubicle-btn-primary text-sm font-medium disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
                         >
                           <RollingText
-                            text={submitting ? "Sending Inquiry..." : "Submit Inquiry"}
+                            text={submitting ? "Sending..." : "Send Message"}
                           />
                           <ArrowUpRight
                             size={16}
@@ -403,20 +391,10 @@ export default function ContactPage() {
                   tone="midnight"
                   enableTilt
                   apertureRadius={260}
-                  className="rounded-[32px] bg-[#060f26] text-white p-7 sm:p-8 shadow-[0_24px_60px_rgba(6,15,38,0.2)]"
+                  className="rounded-[32px] cubicle-surface-midnight p-7 sm:p-8"
                 >
                   <div className="space-y-6">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#7aa8ff]">
-                        Message Summary
-                      </span>
-                      <span className="font-mono text-[11px] text-blue-200/75">
-                        {activeTopic.sla}
-                      </span>
-                    </div>
-
-                    {/* Preview */}
-                    <div className="rounded-[22px] bg-white/[0.06] border border-white/10 p-5 space-y-3.5">
+                    <div className="rounded-[22px] bg-white/[0.06] border border-white/10 p-5 space-y-3">
                       <div className="flex items-center justify-between text-xs border-b border-dashed border-white/15 pb-3">
                         <span className="text-blue-200/65">Team</span>
                         <span
@@ -426,21 +404,15 @@ export default function ContactPage() {
                           {activeTopic.desk}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-xs border-b border-dashed border-white/15 pb-3">
-                        <span className="text-blue-200/65">Topic</span>
-                        <span className="font-mono text-[#8cb4ff]">{topicId}</span>
-                      </div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-blue-200/65">Sender</span>
-                        <span className="font-medium text-white truncate max-w-[190px]">
-                          {form.name.trim() || "Waiting for name…"}
-                        </span>
+                        <span className="text-blue-200/65">Reply time</span>
+                        <span className="font-mono text-[#8cb4ff]">{activeTopic.sla}</span>
                       </div>
                     </div>
 
                     <div className="space-y-3 pt-1">
                       <div className="flex items-center gap-3">
-                        <span className="w-10 h-10 rounded-xl bg-[#0040c1] text-white flex items-center justify-center shrink-0">
+                        <span className="w-10 h-10 rounded-xl cubicle-surface-cobalt flex items-center justify-center shrink-0">
                           <MessageSquare size={17} />
                         </span>
                         <div>
@@ -448,7 +420,7 @@ export default function ContactPage() {
                             Prefer instant chat?
                           </h3>
                           <p className="text-xs text-blue-200/70">
-                            Message our WhatsApp desk directly
+                            Message us on WhatsApp
                           </p>
                         </div>
                       </div>
@@ -457,7 +429,7 @@ export default function ContactPage() {
                         href={`https://wa.me/${platformNumber}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-full bg-white hover:bg-[#eff4ff] text-[#0040c1] text-sm font-medium transition-colors"
+                        className="group cubicle-btn-glass inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-full text-sm font-medium"
                       >
                         <RollingText text="Chat on WhatsApp" />
                         <ArrowUpRight size={15} />

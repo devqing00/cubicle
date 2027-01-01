@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowRight, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, Mic, Sparkles } from "@/components/ui/CubicleIcons";
 import {
   SESSION_ANATOMY_STAGES,
   getSessionStageAtMinute,
@@ -28,7 +28,7 @@ export function SessionTimelineConsole() {
       tone="midnight"
       enableTilt
       apertureRadius={300}
-      className="rounded-[34px] bg-[#060f26] text-white p-7 sm:p-9 shadow-[0_32px_84px_rgba(6,15,38,0.28)]"
+      className="rounded-[34px] cubicle-surface-midnight p-7 sm:p-9"
     >
       <div className="space-y-6">
         {/* Header Row */}
@@ -36,9 +36,6 @@ export function SessionTimelineConsole() {
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.09em] text-[#7aa8ff]">
               Inside a 60-Minute Lesson
-            </p>
-            <p className="text-xs text-blue-100/70 mt-0.5">
-              Scrub the dial or tap a phase to inspect a live session
             </p>
           </div>
           <div
@@ -208,7 +205,7 @@ export function SessionTimelineConsole() {
         <div className="flex items-center justify-between gap-4 text-xs text-blue-100/75">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles size={13} className="text-[#7aa8ff]" />
-            Private Google Meet · Runs in your browser
+            Runs on Google Meet
           </span>
           <button
             type="button"

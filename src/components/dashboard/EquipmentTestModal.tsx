@@ -179,7 +179,7 @@ export default function EquipmentTestModal({ isOpen, onClose }: EquipmentTestMod
             </div>
             <h3 className="font-heading text-xl font-bold text-text-primary">Camera or Mic Blocked</h3>
             <p className="font-body text-xs text-text-secondary leading-relaxed">
-              Your browser has blocked access to your camera or microphone. Please allow camera and audio permissions in your address bar, then click try again.
+              Allow camera and microphone permissions in your browser, then try again.
             </p>
             <button 
               onClick={() => startTest()}
@@ -290,7 +290,7 @@ export default function EquipmentTestModal({ isOpen, onClose }: EquipmentTestMod
                   <span className="font-heading font-bold text-xs text-text-primary">
                     Speaker Sound Check
                   </span>
-                  <span className="text-[10px] font-medium text-text-secondary">440Hz Sine Tone</span>
+                  <span className="text-[10px] font-medium text-text-secondary">Test Tone</span>
                 </div>
                 <button 
                   type="button"
@@ -309,7 +309,7 @@ export default function EquipmentTestModal({ isOpen, onClose }: EquipmentTestMod
                 onClick={onClose}
                 className="tactile-btn btn-tactile-dark w-full py-3.5 rounded-full font-body text-xs font-semibold shadow-xs"
               >
-                Everything Looks Good • Close
+                Done
               </button>
 
             </div>

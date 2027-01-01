@@ -36,7 +36,7 @@ const STORIES = [
     level: "B2 → Executive C1",
     quote:
       "“No mindless streak games. Just sixty sharp minutes with a tutor who fixed my boardroom cadence in week two.”",
-    author: "Elena Navarro · Strategy Consultant, Madrid · Executive English",
+    author: "Elena Navarro · Strategy Consultant, Madrid · Business English",
     image: journalImg,
     alt: "Structured executive language coaching briefing materials",
   },
@@ -50,7 +50,7 @@ export function AuthStudioShowcase() {
     <CubicleSpatialSurface
       tone="midnight"
       apertureRadius={320}
-      className="hidden lg:flex lg:col-span-5 bg-[#060f26] text-white min-h-screen"
+      className="hidden lg:flex lg:col-span-5 cubicle-sidebar-midnight min-h-screen"
     >
       <div className="h-full flex flex-col justify-between p-10 xl:p-12 relative">
         {/* Ambient corner cobalt bloom */}
@@ -71,14 +71,15 @@ export function AuthStudioShowcase() {
             aria-label="Return to Cubicle home"
           >
             <Image
-              src="/images/cubicle_logo_white.png"
+              src="/images/cubicle-logo.png"
               alt="Cubicle"
-              width={26}
+              width={28}
               height={28}
-              style={{ width: "26px", height: "28px" }}
-              className="object-contain"
+              unoptimized
+              style={{ width: "28px", height: "28px" }}
+              className="object-contain block"
             />
-            <span className="font-heading text-xl font-semibold tracking-[-0.02em] text-white">
+            <span className="font-heading text-xl leading-none font-semibold tracking-[-0.02em] text-white">
               Cubicle
             </span>
           </Link>

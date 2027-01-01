@@ -14,7 +14,7 @@ import {
   Wifi,
   Sparkles,
   Activity,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { toast } from "sonner";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 
@@ -199,7 +199,7 @@ function EquipmentCheckInner() {
         setSpeakerVerified(true);
         ctx.close().catch(() => {});
       }, 920);
-      toast.success("Playing 440Hz studio calibration tone");
+      toast.success("Playing test tone");
     } catch {
       setSpeakerPlaying(false);
       toast.error("Unable to play test tone.");
@@ -212,14 +212,9 @@ function EquipmentCheckInner() {
     <div className="max-w-6xl mx-auto w-full space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0040c1] mb-1.5">
-            Audio &amp; Video Check
-          </p>
-          <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
-            Equipment Check
-          </h1>
-        </div>
+        <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-[#060f26]">
+          Equipment Check
+        </h1>
 
         <button
           type="button"
@@ -237,7 +232,7 @@ function EquipmentCheckInner() {
         <div className="lg:col-span-7 space-y-4">
           <CubicleSpatialSurface
             tone="midnight"
-            className="rounded-[26px] bg-[#060f26] border border-[#193064] p-4 sm:p-5 text-white"
+            className="rounded-[26px] cubicle-surface-midnight p-4 sm:p-5"
           >
             <div className="flex items-center justify-between mb-3 px-1">
               <div className="flex items-center gap-2">
@@ -301,7 +296,7 @@ function EquipmentCheckInner() {
                     <button
                       type="button"
                       onClick={() => initializeHardware()}
-                      className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2970ff] hover:bg-[#1d5ee6] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl cubicle-btn-primary text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Retry Device Access</span>
@@ -377,14 +372,9 @@ function EquipmentCheckInner() {
           {/* 24-Bar Segmented LED VU Meter */}
           <div className="bg-white border border-[#dce6f8] rounded-[24px] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                  Microphone Level
-                </p>
-                <h2 className="font-heading text-lg font-bold text-[#060f26] mt-0.5">
-                  Microphone Check
-                </h2>
-              </div>
+              <h2 className="font-heading text-lg font-bold text-[#060f26]">
+                Microphone Check
+              </h2>
               <span className="font-mono text-sm font-bold text-[#060f26] tabular-nums">
                 {micLevel}%
               </span>
@@ -392,7 +382,7 @@ function EquipmentCheckInner() {
 
             {/* 24-Segment LED Strip */}
             <div
-              className="grid grid-cols-24 gap-1 h-14 items-end p-2.5 rounded-2xl bg-[#060f26]"
+              className="grid grid-cols-24 gap-1 h-14 items-end p-2.5 rounded-2xl cubicle-surface-midnight"
               aria-label={`Microphone input level ${micLevel} percent`}
             >
               {Array.from({ length: VU_SEGMENTS }).map((_, i) => {
@@ -407,7 +397,7 @@ function EquipmentCheckInner() {
                         ? "bg-[#7ab2ff]"
                         : "bg-white/10"
                       : lit
-                        ? "bg-[#2970ff]"
+                        ? "cubicle-bar-cobalt"
                         : "bg-white/10";
                 const heightPct = 35 + Math.round((i / VU_SEGMENTS) * 65);
                 return (
@@ -444,7 +434,7 @@ function EquipmentCheckInner() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#dce6f8] hover:border-[#0040c1] text-xs font-semibold text-[#060f26] transition-colors cursor-pointer"
                 >
                   <Activity className="w-3.5 h-3.5 text-[#0040c1]" />
-                  <span>{simulatingVu ? "Stop VU Demo" : "Test VU Signal"}</span>
+                  <span>{simulatingVu ? "Stop Test" : "Test Meter"}</span>
                 </button>
               )}
               <span className="font-mono text-[10px] text-[#6d7f9c]">
@@ -456,14 +446,9 @@ function EquipmentCheckInner() {
           {/* 440Hz Speaker Output Check */}
           <div className="bg-white border border-[#dce6f8] rounded-[24px] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0040c1]">
-                  Audio Output Check
-                </p>
-                <h2 className="font-heading text-lg font-bold text-[#060f26] mt-0.5">
-                  Speaker &amp; Headset Test
-                </h2>
-              </div>
+              <h2 className="font-heading text-lg font-bold text-[#060f26]">
+                Speaker &amp; Headset Test
+              </h2>
 
               <div className="relative w-11 h-11 flex items-center justify-center">
                 {speakerPlaying && (
@@ -481,13 +466,13 @@ function EquipmentCheckInner() {
             </div>
 
             <p className="text-xs text-[#556987] leading-relaxed">
-              Plays a short test tone through your speakers or headphones so you can check your volume before joining Google Meet.
+              Plays a short tone to check your volume.
             </p>
 
             <button
               type="button"
               onClick={playSpeakerTone}
-              className="w-full py-3 px-4 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl cubicle-btn-primary text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>

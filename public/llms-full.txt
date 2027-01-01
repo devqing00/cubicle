@@ -1,0 +1,63 @@
+# Cubicle — Complete Reference for AI & Search Systems
+
+> Cubicle is an online 1-on-1 language coaching platform delivering live speaking lessons over Google Meet with pay-per-lesson pricing, no subscriptions, and post-class WhatsApp recaps.
+
+## Overview
+- **Brand Name**: Cubicle
+- **Category**: Online Language Tutoring / 1-on-1 Live Coaching
+- **Primary Contact**: support@cubicle.com
+- **Privacy Requests**: privacy@cubicle.com
+- **Delivery Platform**: Google Meet (no downloads required) + WhatsApp (booking links & post-class notes)
+- **Supported Timezones**: Global (canonical schedule in WAT / Africa/Lagos, supports GMT, EST, and local browser conversion)
+- **Average Rating**: 4.9 / 5
+- **Completed Speaking Hours**: 1,250+
+- **Exam Readiness**: 98.4%
+
+## Language Tracks & Exams Covered
+1. **Spanish (A1 – C1)**: Conversational fluency, subjunctive triggers, past-tense storytelling (Pretérito vs. Imperfecto), and DELE B1/B2/SIELE oral exam prep.
+2. **French (A1 – C1)**: TEF Canada Express Entry (CLB 7+), DELF B2 / DALF C1, nasal vowel clarity, liaisons, and TEF Section A/B oral argumentation.
+3. **German (A1 – B2)**: Four cases (Nominativ, Akkusativ, Dativ, Genitiv), TeKaMoLo word order, workplace interviews, and Goethe-Zertifikat B1/B2 speaking exams.
+4. **Business English (B1 – C2)**: Pronunciation, pacing, filler-word reduction, meetings, presentations, Q&A, and IELTS Band 8.0+ speaking prep.
+
+## Pricing & Billing
+All prices are in Nigerian Naira (NGN) with zero auto-renewing subscriptions:
+- **Free Trial (30 min)**: ₦0 — one complimentary trial per new student, no payment card required. Includes level check, pronunciation baseline, and a simple study plan.
+- **Standard (60 min)**: ₦15,000 per single lesson. 4-Session Pack: ₦54,000 (saves ₦6,000 / 10%).
+- **Intensive (90 min)**: ₦25,000 per single lesson. 4-Session Pack: ₦90,000 (saves ₦10,000 / 10%).
+- **Payment Methods**: Paystack / Bachs (local Naira cards, bank transfers, international Visa & Mastercard).
+
+## How a 60-Minute Lesson Works
+1. **Warm-Up (0–8 min)**: Ease into natural speaking in the target language.
+2. **Live Dialogue (8–34 min)**: Unscripted 1-on-1 conversation built around the student's real goals; notes captured quietly on the side.
+3. **Corrections (34–50 min)**: Targeted phrasing, tense, and pronunciation fixes with immediate repetition.
+4. **Timed Practice (50–57 min)**: Calm response practice modeled on real exam or meeting timing.
+5. **WhatsApp Recap (57–60 min, delivered within 60 min)**: Curated phrase upgrades and a focused 3-minute speaking prompt.
+
+## Policies
+- **Free Rescheduling**: Move any paid lesson for free up to 24 hours before start time directly from the dashboard.
+- **Late Cancellations & No-Shows**: Under 24 hours' notice or joining more than 15 minutes late is non-refundable.
+- **Free Trial Limit**: One complimentary 30-minute trial per learner.
+- **Tutor Cancellation Guarantee**: If a tutor must reschedule, the learner receives priority rebooking or a full credit plus a bonus lesson credit.
+- **Privacy**: Cubicle never stores card credentials and never sells or rents student data.
+
+## Frequently Asked Questions
+- **How does the free 30-minute trial work?** Pick a time slot and get your Google Meet link right away—no card required. You'll speak with a tutor and leave with a simple study plan.
+- **Is there a monthly subscription?** No. Pay per lesson or buy a 4-session pack to save 10% with no auto-renewal.
+- **Do I need to download any software?** No. Lessons run on Google Meet, with recap notes sent on WhatsApp.
+- **Can I reschedule a lesson?** Yes. Move any paid lesson for free up to 24 hours before it starts from your dashboard.
+- **Which languages and exams do you cover?** Spanish (DELE), French (TEF), German (Goethe), and Business English from A1 to C1.
+- **Will I have the same tutor every time?** Yes. You keep one dedicated tutor who tracks your progress week to week, and you can switch tracks anytime.
+- **What's in the WhatsApp recap?** Within an hour after class, your tutor sends phrase corrections, pronunciation notes, and one short speaking prompt.
+- **How do I pay for lessons?** Paid lessons and 4-session packs settle via Paystack with local Naira cards, bank transfers, or Visa/Mastercard.
+- **What if my tutor has to reschedule?** You get priority rebooking or a full credit plus a bonus lesson credit.
+
+## Canonical URLs
+- https://cubicle.com/
+- https://cubicle.com/about
+- https://cubicle.com/how-it-works
+- https://cubicle.com/pricing
+- https://cubicle.com/faq
+- https://cubicle.com/contact
+- https://cubicle.com/cancellation-policy
+- https://cubicle.com/privacy
+- https://cubicle.com/terms

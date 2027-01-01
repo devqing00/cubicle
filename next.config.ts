@@ -9,9 +9,12 @@ const nextConfig: NextConfig = {
     "*.aistudio.google.com",
     "**.google.com",
   ],
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   serverExternalPackages: ["firebase-admin"],
   experimental: {
-    optimizePackageImports: ["lucide-react", "motion/react"],
+    optimizePackageImports: ["lucide-react", "motion/react", "recharts"],
   },
 };
 

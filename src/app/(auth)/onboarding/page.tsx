@@ -7,7 +7,7 @@ import { db } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { toast } from "sonner";
 import { motion } from "motion/react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "@/components/ui/CubicleIcons";
 import PhoneInput from "@/components/ui/PhoneInput";
 import Logo from "@/components/ui/Logo";
 
@@ -15,7 +15,7 @@ const TRACKS = [
   { id: "French", code: "FR", hint: "DELF · TEF" },
   { id: "Spanish", code: "ES", hint: "DELE · Fluency" },
   { id: "German", code: "DE", hint: "Goethe · Career" },
-  { id: "English", code: "EN", hint: "IELTS · Executive" },
+  { id: "English", code: "EN", hint: "IELTS · Business" },
 ];
 
 const CEFR_LEVELS = [
@@ -117,16 +117,16 @@ export default function OnboardingPage() {
             initial={false}
             animate={{ width: `${readinessPercent}%` }}
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            className="h-full rounded-full bg-[#0040c1]"
+            className="h-full rounded-full cubicle-bar-cobalt"
           />
         </div>
 
         <div>
           <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#060f26] tracking-tight">
-            Set up your learning profile
+            Set up your profile
           </h1>
           <p className="text-xs text-[#556987] mt-1 leading-relaxed">
-            Your tutor uses these details to prepare your first live speaking lesson.
+            Helps your tutor tailor your first lesson.
           </p>
         </div>
       </div>
@@ -153,7 +153,7 @@ export default function OnboardingPage() {
                   onClick={() => setTargetLanguage(track.id)}
                   className={`relative rounded-xl p-3 text-left border transition-all cursor-pointer ${
                     selected
-                      ? "bg-[#060f26] border-[#060f26] text-white"
+                      ? "cubicle-surface-midnight"
                       : "bg-[#f8fbff] border-[#dce6f8] text-[#060f26] hover:border-[#0040c1]"
                   }`}
                 >
@@ -213,7 +213,7 @@ export default function OnboardingPage() {
                     <motion.span
                       layoutId="onboarding-cefr-chip"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-[#0040c1]"
+                      className="absolute inset-0 rounded-xl cubicle-surface-cobalt"
                     />
                   )}
                   <span className="relative z-10">{lvl.code}</span>
@@ -273,7 +273,7 @@ export default function OnboardingPage() {
             value={learningGoals}
             onChange={(e) => setLearningGoals(e.target.value)}
             className="w-full px-4 py-3 rounded-xl border border-[#dce6f8] bg-[#f8fbff] focus:bg-white text-xs text-[#060f26] placeholder:text-[#94a3b8] outline-none focus:border-[#0040c1] min-h-[88px] resize-none transition-colors leading-relaxed"
-            placeholder="e.g. Preparing for DELF B2 oral defense or mastering weekly boardroom conversations..."
+            placeholder="e.g. Preparing for DELF B2 or improving spoken fluency..."
             required
           />
         </div>
@@ -281,7 +281,7 @@ export default function OnboardingPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 px-5 rounded-xl bg-[#0040c1] hover:bg-[#00349e] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full py-3.5 px-5 rounded-xl cubicle-btn-primary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
         >
           <Sparkles className="w-4 h-4" />
           <span>

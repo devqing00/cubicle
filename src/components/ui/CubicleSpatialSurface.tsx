@@ -1,13 +1,6 @@
 "use client";
 
 import React, { useRef } from "react";
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useSpring,
-  useReducedMotion,
-} from "motion/react";
 
 interface CubicleSpatialSurfaceProps {
   children: React.ReactNode;
@@ -18,10 +11,8 @@ interface CubicleSpatialSurfaceProps {
 }
 
 /**
- * Shared borderless architectural surface that echoes the Cubicle cubicle-grid
- * cursor reveal: moving a pointer across the surface softly illuminates a
- * precision cubicle blueprint grid strictly inside a smooth radial aperture
- * (zero rectangular edges) with optional physical 3D tilt.
+ * High-performance spatial surface using CSS custom properties updated via rAF
+ * on pointermove (zero idle Framer Motion spring loops on cards).
  */
 export function CubicleSpatialSurface({
   children,
@@ -31,28 +22,15 @@ export function CubicleSpatialSurface({
   apertureRadius = 260,
 }: CubicleSpatialSurfaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const rafRef = useRef<number | null>(null);
+  const latestRef = useRef<{ x: number; y: number; rx: number; ry: number } | null>(null);
 
-  const rawX = useMotionValue(-999);
-  const rawY = useMotionValue(-999);
-  const rawOpacity = useMotionValue(0);
-  const rawRotateX = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-
-  const smoothX = useSpring(rawX, { stiffness: 260, damping: 30, mass: 0.4 });
-  const smoothY = useSpring(rawY, { stiffness: 260, damping: 30, mass: 0.4 });
-  const smoothOpacity = useSpring(rawOpacity, { stiffness: 220, damping: 28 });
-  const smoothRotateX = useSpring(rawRotateX, { stiffness: 200, damping: 26 });
-  const smoothRotateY = useSpring(rawRotateY, { stiffness: 200, damping: 26 });
-
-  const apertureMask = useMotionTemplate`radial-gradient(${apertureRadius}px circle at ${smoothX}px ${smoothY}px, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0) 82%)`;
-  const auraGlow = useMotionTemplate`radial-gradient(${apertureRadius * 1.15}px circle at ${smoothX}px ${smoothY}px, ${
+  const glowColor =
     tone === "ice"
       ? "rgba(0, 64, 193, 0.09)"
       : tone === "cobalt"
         ? "rgba(122, 178, 255, 0.24)"
-        : "rgba(41, 112, 255, 0.26)"
-  } 0%, rgba(41, 112, 255, 0) 74%)`;
+        : "rgba(41, 112, 255, 0.26)";
 
   const gridStroke =
     tone === "ice"
@@ -61,72 +39,101 @@ export function CubicleSpatialSurface({
         ? "rgba(255, 255, 255, 0.26)"
         : "rgba(122, 178, 255, 0.24)";
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion || e.pointerType === "touch") return;
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
+  const flush = () => {
+    rafRef.current = null;
+    const el = containerRef.current;
+    const data = latestRef.current;
+    if (!el || !data) return;
 
+    el.style.setProperty("--mx", `${data.x}px`);
+    el.style.setProperty("--my", `${data.y}px`);
+    if (enableTilt) {
+      el.style.transform = `perspective(1100px) rotateX(${data.rx}deg) rotateY(${data.ry}deg)`;
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "touch") return;
+    const el = containerRef.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    rawX.set(x);
-    rawY.set(y);
-    rawOpacity.set(1);
+    const nx = (x / rect.width - 0.5) * 2;
+    const ny = (y / rect.height - 0.5) * 2;
 
-    if (enableTilt) {
-      const nx = (x / rect.width - 0.5) * 2;
-      const ny = (y / rect.height - 0.5) * 2;
-      rawRotateY.set(nx * 2.8);
-      rawRotateX.set(-ny * 2.4);
+    latestRef.current = {
+      x,
+      y,
+      rx: enableTilt ? -ny * 2.2 : 0,
+      ry: enableTilt ? nx * 2.6 : 0,
+    };
+
+    el.style.setProperty("--op", "1");
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(flush);
     }
   };
 
   const handlePointerLeave = () => {
-    rawOpacity.set(0);
-    rawRotateX.set(0);
-    rawRotateY.set(0);
+    const el = containerRef.current;
+    if (!el) return;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    el.style.setProperty("--op", "0");
+    if (enableTilt) {
+      el.style.transform = "";
+    }
   };
 
+  const maskValue = `radial-gradient(${apertureRadius}px circle at var(--mx, -999px) var(--my, -999px), rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.42) 48%, rgba(0,0,0,0) 82%)`;
+
   return (
-    <motion.div
+    <div
       ref={containerRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       style={
-        enableTilt && !prefersReducedMotion
-          ? {
-              rotateX: smoothRotateX,
-              rotateY: smoothRotateY,
-              transformPerspective: 1100,
-              transformStyle: "preserve-3d",
-            }
-          : undefined
+        {
+          "--mx": "-999px",
+          "--my": "-999px",
+          "--op": "0",
+          transition: enableTilt
+            ? "transform 280ms cubic-bezier(0.16, 1, 0.3, 1)"
+            : undefined,
+        } as React.CSSProperties
       }
       className={`relative overflow-hidden ${className}`}
     >
       {/* Borderless soft radial ambient bloom */}
-      <motion.div
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
-          opacity: smoothOpacity,
-          backgroundImage: auraGlow,
+          opacity: "var(--op)",
+          backgroundImage: `radial-gradient(${Math.round(
+            apertureRadius * 1.15
+          )}px circle at var(--mx) var(--my), ${glowColor} 0%, rgba(41, 112, 255, 0) 74%)`,
         }}
       />
 
       {/* Precision Cubicle blueprint cells revealed ONLY under pointer aperture */}
-      <motion.div
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
-          opacity: smoothOpacity,
+          opacity: "var(--op)",
           backgroundImage: `linear-gradient(to right, ${gridStroke} 1px, transparent 1px), linear-gradient(to bottom, ${gridStroke} 1px, transparent 1px)`,
           backgroundSize: "36px 36px",
-          WebkitMaskImage: apertureMask,
-          maskImage: apertureMask,
+          WebkitMaskImage: maskValue,
+          maskImage: maskValue,
         }}
       />
 
       <div className="relative z-10 h-full">{children}</div>
-    </motion.div>
+    </div>
   );
 }

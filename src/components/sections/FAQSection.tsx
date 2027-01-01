@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "@/components/ui/CubicleIcons";
 import { AnimatePresence, motion } from "motion/react";
 import { HOME_FAQS } from "@/lib/marketing-data";
 import { FizensReveal, MaskedTextReveal } from "@/components/motion/FizensPrimitives";
@@ -13,11 +13,6 @@ export default function FAQSection() {
     <section id="faq" className="bg-white py-24 sm:py-32 px-6">
       <div className="max-w-[920px] mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <FizensReveal y={24} blur={false}>
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-              FAQ
-            </p>
-          </FizensReveal>
           <MaskedTextReveal
             text="Frequently Asked Questions"
             className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1]"
@@ -53,8 +48,8 @@ export default function FAQSection() {
                       transition={{ type: "spring", stiffness: 320, damping: 22 }}
                       className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                         isOpen
-                          ? "bg-[#0040c1] text-white"
-                          : "bg-white text-[#0040c1] shadow-[0_4px_12px_rgba(0,64,193,0.08)]"
+                          ? "cubicle-surface-cobalt"
+                          : "cubicle-surface-glass text-[#0038d6]"
                       }`}
                     >
                       {isOpen ? <Minus size={15} /> : <Plus size={15} />}

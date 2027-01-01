@@ -49,15 +49,12 @@ export function TierMixInstrument({ tierMix }: TierMixInstrumentProps) {
       tone="midnight"
       enableTilt
       apertureRadius={240}
-      className="h-full flex-1 rounded-[26px] bg-[#060f26] border border-white/10 p-6 sm:p-7 text-white flex flex-col justify-between"
+      className="h-full flex-1 rounded-[26px] cubicle-surface-midnight p-6 sm:p-7 flex flex-col justify-between"
     >
       <div className="flex flex-col h-full justify-between gap-5">
         <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7ab2ff]">
-            Session Architecture
-          </p>
-          <h2 className="mt-1.5 font-heading text-xl font-bold tracking-tight text-white">
-            Tier Revenue Mix
+          <h2 className="font-heading text-xl font-bold tracking-tight text-white">
+            Lessons by Type
           </h2>
         </div>
 
@@ -113,7 +110,7 @@ export function TierMixInstrument({ tierMix }: TierMixInstrumentProps) {
               {selected ? `${selected.sharePercent}%` : "0%"}
             </span>
             <span className="font-mono text-[10px] text-[#7ab2ff] tabular-nums mt-0.5">
-              {selected ? `${selected.sessions} rooms` : "0 rooms"}
+              {selected ? `${selected.sessions} lessons` : "0 lessons"}
             </span>
           </div>
         </div>

@@ -3,7 +3,7 @@
 import React, { useId, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ArrowUp, ArrowUpRight, Globe2, MessageSquare, Video } from "lucide-react";
+import { ArrowRight, ArrowUp, ArrowUpRight } from "@/components/ui/CubicleIcons";
 import { motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react";
 import { validateQuickStartEmail } from "@/lib/marketing-data";
 import {
@@ -19,7 +19,7 @@ const languageTracks = [
   { name: "Spanish · DELE", href: "/signup?redirect=/dashboard/book" },
   { name: "French · TEF", href: "/signup?redirect=/dashboard/book" },
   { name: "German · Goethe", href: "/signup?redirect=/dashboard/book" },
-  { name: "Executive English", href: "/signup?redirect=/dashboard/book" },
+  { name: "Business English", href: "/signup?redirect=/dashboard/book" },
 ];
 
 /**
@@ -258,7 +258,7 @@ export default function Footer() {
 
     setStatusMessage({
       type: "success",
-      text: "Ready—continue with your free 30-minute diagnostic booking.",
+      text: "You're ready — continue to pick a time.",
       signupHref: `/signup?email=${encodeURIComponent(result.normalized)}&redirect=/dashboard/book`,
     });
     setEmail("");
@@ -271,8 +271,8 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative bg-white pt-8 px-3 sm:px-6 pb-4 sm:pb-6 overflow-x-clip">
-      <div className="relative max-w-[1320px] mx-auto rounded-[32px] sm:rounded-[44px] bg-[#060f26] text-white overflow-hidden shadow-[0_32px_90px_rgba(3,12,38,0.28)]">
+    <footer className="relative bg-white pt-8 px-4 pb-4 sm:px-6 sm:pb-6 overflow-x-clip">
+      <div className="relative w-full rounded-[32px] sm:rounded-[40px] cubicle-surface-midnight overflow-hidden">
         {/* Organic mesh-masked midnight-cobalt grid atmosphere */}
         <div
           aria-hidden="true"
@@ -284,20 +284,21 @@ export default function Footer() {
           }}
         />
 
-        <div className="relative z-10 px-6 sm:px-12 lg:px-16 pt-14 sm:pt-20 pb-8 sm:pb-10 space-y-14 sm:space-y-16">
+        <div className="relative z-10 max-w-[1360px] mx-auto px-6 sm:px-12 lg:px-16 pt-14 sm:pt-20 pb-8 sm:pb-10 space-y-14 sm:space-y-16">
           {/* Top Editorial Band (Zero horizontal dividers — clean architectural spacing) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
             <FizensReveal className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2.5">
                 <Image
-                  src="/images/cubicle_logo_white.png"
+                  src="/images/cubicle-logo.png"
                   alt="Cubicle"
-                  width={26}
+                  width={28}
                   height={28}
-                  style={{ width: "26px", height: "28px" }}
-                  className="object-contain"
+                  unoptimized
+                  style={{ width: "28px", height: "28px" }}
+                  className="object-contain block"
                 />
-                <span className="font-heading text-xl font-semibold tracking-[-0.02em] text-white">
+                <span className="font-heading text-xl leading-none font-semibold tracking-[-0.02em] text-white">
                   Cubicle
                 </span>
               </div>
@@ -310,7 +311,7 @@ export default function Footer() {
               </h2>
 
               <p className="text-sm sm:text-[15px] text-blue-100/72 max-w-md leading-relaxed">
-                Private 1-on-1 Spanish, French, German, and Executive English coaching delivered live on Google Meet—pay per lesson, with flexible scheduling.
+                Private 1-on-1 Spanish, French, German, and Business English lessons on Google Meet.
               </p>
             </FizensReveal>
 
@@ -335,15 +336,16 @@ export default function Footer() {
                     setEmail(e.target.value);
                     if (statusMessage) setStatusMessage(null);
                   }}
-                  placeholder="Enter your work or personal email"
+                  placeholder="Your email address"
                   className="flex-1 min-w-0 px-5 py-3 bg-transparent text-sm text-white placeholder:text-blue-100/45 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 rounded-full"
                 />
                 <button
                   type="submit"
-                  className="group inline-flex items-center justify-center gap-2.5 pl-6 pr-2.5 py-2 rounded-full bg-white hover:bg-[#eff4ff] text-[#0040c1] text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  aria-label="Continue to book free trial"
+                  className="group cubicle-btn-glass inline-flex items-center justify-center gap-2.5 pl-6 pr-2.5 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <RollingText text="Continue" />
-                  <span className="w-8 h-8 rounded-full bg-[#0040c1] text-white flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:rotate-12">
+                  <span className="w-8 h-8 rounded-full cubicle-btn-primary flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:rotate-12">
                     <ArrowUpRight size={15} strokeWidth={2.2} />
                   </span>
                 </button>
@@ -371,22 +373,6 @@ export default function Footer() {
                   )}
                 </div>
               )}
-
-              {/* Studio Meta Strip */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-blue-100/60">
-                <span className="inline-flex items-center gap-1.5">
-                  <Video size={13} className="text-[#4d8dff]" />
-                  Private Google Meet rooms
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MessageSquare size={13} className="text-[#4d8dff]" />
-                  Post-session WhatsApp recaps
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Globe2 size={13} className="text-[#4d8dff]" />
-                  WAT · GMT · EST
-                </span>
-              </div>
             </FizensReveal>
           </div>
 
@@ -463,7 +449,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link href="/login" className="group inline-flex hover:text-white transition-colors">
-                    <RollingText text="Student Log In" />
+                    <RollingText text="Log In" />
                   </Link>
                 </li>
               </ul>
@@ -471,12 +457,13 @@ export default function Footer() {
 
             <div className="space-y-4">
               <h4 className="font-heading text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-200/60">
-                Legal &amp; Desk
+                Legal
               </h4>
               <ul className="space-y-3 text-sm text-blue-50/80">
                 <li>
                   <Link
                     href="/cancellation-policy"
+                    aria-label="Rescheduling Policy"
                     className="group inline-flex hover:text-white transition-colors"
                   >
                     <RollingText text="Rescheduling Policy" />
@@ -499,7 +486,7 @@ export default function Footer() {
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 text-[#7aa8ff] hover:text-white transition-colors"
                   >
-                    <RollingText text="WhatsApp Desk" />
+                    <RollingText text="WhatsApp" />
                     <ArrowUpRight size={13} />
                   </a>
                 </li>
@@ -517,7 +504,7 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               <Link
                 href="/contact"
-                className="group inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/[0.08] hover:bg-white text-white hover:text-[#0040c1] border border-white/12 text-xs font-medium transition-colors"
+                className="group cubicle-btn-glass inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-medium transition-all"
               >
                 <RollingText text="Contact Us" />
               </Link>
@@ -525,7 +512,7 @@ export default function Footer() {
                 type="button"
                 onClick={scrollToTop}
                 aria-label="Scroll back to top"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/15 text-blue-100 hover:text-white border border-white/10 text-xs font-medium transition-colors cursor-pointer"
+                className="cubicle-btn-dark inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium transition-all cursor-pointer"
               >
                 <span>Top</span>
                 <ArrowUp size={13} />

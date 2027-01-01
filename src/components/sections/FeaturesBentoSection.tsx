@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Video,
   Volume2,
-} from "lucide-react";
+} from "@/components/ui/CubicleIcons";
 import { AnimatePresence, motion } from "motion/react";
 import { LANGUAGE_PRESETS, LanguageId, getLanguagePreset } from "@/lib/marketing-data";
 import {
@@ -36,27 +36,27 @@ const extraCapabilities = [
   {
     icon: ShieldCheck,
     title: "No Lock-In",
-    description: "Pay per session or save 10% on 4-class packs—no auto-renewals.",
+    description: "Pay per lesson or save 10% on 4-packs.",
   },
   {
     icon: RefreshCw,
-    title: "24-Hour Free Shift",
-    description: "Move any paid lesson with one tap up to 24 hours ahead.",
+    title: "Free 24h Reschedule",
+    description: "Move any paid lesson up to 24 hours ahead.",
   },
   {
     icon: Layers,
-    title: "CEFR A1–C1",
-    description: "Structured milestones tailored to DELE, TEF, Goethe, or boardrooms.",
+    title: "A1–C1 Levels",
+    description: "DELE, TEF, Goethe, and Business English.",
   },
   {
     icon: Video,
-    title: "Instant Meet Room",
-    description: "Private browser video link generated the moment you confirm.",
+    title: "Google Meet",
+    description: "Private browser link after booking.",
   },
   {
     icon: Clock,
     title: "30, 60, or 90 Min",
-    description: "Pick the exact immersion length that fits your week.",
+    description: "Choose the lesson length that fits.",
   },
 ];
 
@@ -82,18 +82,13 @@ export default function FeaturesBentoSection() {
       <div className="max-w-[1220px] mx-auto">
         {/* Fizens Centered Editorial Section Heading */}
         <div className="text-center max-w-2xl mx-auto mb-16">
-          <FizensReveal y={26} blur={false}>
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-              Key Features
-            </p>
-          </FizensReveal>
           <MaskedTextReveal
-            text="Explore Our Standout Features"
+            text="Built for real speaking"
             className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1] mb-4"
           />
           <FizensReveal delay={0.12} y={32}>
             <p className="text-sm sm:text-base text-[#52525b] leading-relaxed">
-              Built to keep every minute focused on speaking—eliminating calendar friction, software installs, and rigid courseware.
+              No extra software, no rigid schedules—just live 1-on-1 practice.
             </p>
           </FizensReveal>
         </div>
@@ -173,8 +168,8 @@ export default function FeaturesBentoSection() {
                         <span
                           className={`w-13 h-13 rounded-full flex items-center justify-center text-xs font-mono font-semibold transition-all duration-200 ${
                             isSelected
-                              ? "bg-[#0040c1] text-white shadow-[0_12px_28px_rgba(0,64,193,0.34)] scale-110"
-                              : "bg-white text-[#0040c1] shadow-[0_10px_24px_rgba(0,64,193,0.1)] hover:scale-105"
+                              ? "cubicle-surface-cobalt scale-110"
+                              : "cubicle-surface-glass text-[#0038d6] hover:scale-105"
                           }`}
                         >
                           {isSelected ? <Check size={16} /> : slot.short}
@@ -188,10 +183,10 @@ export default function FeaturesBentoSection() {
               {/* Card Copy Anchored Bottom-Left */}
               <div className="relative z-10 pt-4">
                 <h3 className="font-heading text-2xl font-medium text-[#171717] mb-2">
-                  Instant Live Slot Booking
+                  Instant Booking
                 </h3>
                 <p className="text-sm text-[#52525b] max-w-md leading-relaxed">
-                  Tap an open time in your zone and receive a private Google Meet link and calendar invite in ten seconds.
+                  Pick a time and get your Google Meet link and calendar invite right away.
                 </p>
               </div>
             </div>
@@ -208,10 +203,10 @@ export default function FeaturesBentoSection() {
               {/* Copy Top-Left (mirrors Fizens Card 2) */}
               <div className="relative z-10">
                 <h3 className="font-heading text-2xl font-medium text-[#171717] mb-2">
-                  WhatsApp Coaching Loop
+                  WhatsApp Recaps
                 </h3>
                 <p className="text-sm text-[#52525b] max-w-md leading-relaxed">
-                  Every session closes with concise phrasing corrections, audio prompts, and tailored milestones sent straight to your phone.
+                  Get phrasing corrections and a short speaking prompt after every lesson.
                 </p>
               </div>
 
@@ -294,10 +289,10 @@ export default function FeaturesBentoSection() {
               <div className="relative z-20 max-w-xs space-y-4">
                 <div>
                   <h3 className="font-heading text-2xl font-medium text-[#171717] mb-2">
-                    Phonetics &amp; Nuance Lab
+                    Pronunciation &amp; Phrasing
                   </h3>
                   <p className="text-sm text-[#52525b] leading-relaxed">
-                    Inspect live native phrasing, IPA rhythm, and learner-trap fixes across all four Cubicle tracks.
+                    Preview common phrasing fixes and rhythm across all four languages.
                   </p>
                 </div>
 
@@ -305,10 +300,10 @@ export default function FeaturesBentoSection() {
                 <button
                   type="button"
                   onClick={() => setIsPlayingCadence((p) => !p)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap ${
                     isPlayingCadence
-                      ? "bg-[#0040c1] text-white shadow-[0_8px_20px_rgba(0,64,193,0.28)]"
-                      : "bg-white text-[#0040c1] shadow-[0_6px_18px_rgba(0,64,193,0.08)] hover:bg-[#eff4ff]"
+                      ? "cubicle-btn-primary"
+                      : "cubicle-btn-glass"
                   }`}
                 >
                   {isPlayingCadence ? <Pause size={13} /> : <Play size={13} />}
@@ -334,7 +329,7 @@ export default function FeaturesBentoSection() {
                     </div>
 
                     <p className="text-center font-heading text-sm font-semibold text-[#171717]">
-                      Your Fluency Lab
+                      Phrasing Preview
                     </p>
 
                     {/* Language Tabs */}
@@ -357,7 +352,7 @@ export default function FeaturesBentoSection() {
                             }}
                             className={`py-1.5 rounded-lg text-[10px] font-semibold transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#0040c1] text-white shadow-sm"
+                                ? "cubicle-surface-cobalt"
                                 : "text-[#52525b] hover:text-[#171717]"
                             }`}
                           >
@@ -438,12 +433,13 @@ export default function FeaturesBentoSection() {
                     className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center"
                   >
                     <Image
-                      src="/images/cubicle_logo_white.png"
+                      src="/images/cubicle-logo.png"
                       alt="Cubicle Emblem"
                       width={96}
-                      height={101}
-                      style={{ width: "96px", height: "101px" }}
-                      className="object-contain drop-shadow-[0_14px_30px_rgba(0,18,64,0.34)]"
+                      height={96}
+                      unoptimized
+                      style={{ width: "96px", height: "96px" }}
+                      className="object-contain block drop-shadow-[0_14px_30px_rgba(0,18,64,0.34)]"
                     />
                   </motion.div>
                 </ScrollParallax>
@@ -456,14 +452,14 @@ export default function FeaturesBentoSection() {
                     Start Speaking Free
                   </h3>
                   <p className="text-sm sm:text-base text-blue-100 max-w-sm leading-relaxed">
-                    Book your free 30-minute trial lesson live on Google Meet—no card required.
+                    Book a free 30-minute trial on Google Meet. No card required.
                   </p>
                 </div>
 
                 <div>
                   <FizensPillButton
                     href="/signup?redirect=/dashboard/book"
-                    label="Claim Free Trial"
+                    label="Book Free Trial"
                     variant="white"
                   />
                 </div>
@@ -476,9 +472,8 @@ export default function FeaturesBentoSection() {
         <div>
           <FizensReveal className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
             <h3 className="font-heading text-2xl sm:text-3xl font-medium text-[#171717]">
-              ...built around real weekly momentum
+              Included with every lesson
             </h3>
-            <span className="text-xs text-[#71717a]">Included with every Cubicle account</span>
           </FizensReveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

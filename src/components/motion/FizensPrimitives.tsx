@@ -2,12 +2,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/ui/CubicleIcons";
 import {
   motion,
   useInView,
   useScroll,
-  useSpring,
   useTransform,
   MotionValue,
 } from "motion/react";
@@ -15,83 +14,14 @@ import {
 const FIZENS_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 /**
- * Bulletproof viewport reveal hook for Framer Motion (`motion/react`).
- * Must be attached to a static, non-transformed wrapper element so IntersectionObserver
- * and getBoundingClientRect always measure the true layout box—preventing any element
- * from ever stalling in a pre-animation state across iframes, fast scrolling, or tall/short viewports.
+ * Lightweight single-IntersectionObserver reveal hook (replaces dual observer +
+ * scroll/resize getBoundingClientRect listeners for smooth 60fps scrolling).
  */
 function useReliableReveal(
   ref: React.RefObject<HTMLElement | null>,
-  rootMargin = "90px 0px 90px 0px"
+  rootMargin: `${number}px ${number}px ${number}px ${number}px` = "80px 0px 80px 0px"
 ) {
-  const framerInView = useInView(ref, { once: true, amount: "some" });
-  const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    if (framerInView || revealed) return;
-
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      const id = requestAnimationFrame(() => setRevealed(true));
-      return () => cancelAnimationFrame(id);
-    }
-
-    const el = ref.current;
-    if (!el) return;
-
-    const checkRect = () => {
-      const node = ref.current;
-      if (!node) return false;
-      const rect = node.getBoundingClientRect();
-      if (rect.top <= window.innerHeight + 80 && rect.bottom >= -80) {
-        setRevealed(true);
-        return true;
-      }
-      return false;
-    };
-
-    const rafId = requestAnimationFrame(checkRect);
-    const settleTimer = window.setTimeout(checkRect, 160);
-
-    let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              setRevealed(true);
-              observer?.disconnect();
-              break;
-            }
-          }
-        },
-        { threshold: 0, rootMargin }
-      );
-      observer.observe(el);
-    }
-
-    const onScrollOrResize = () => {
-      if (checkRect()) {
-        window.removeEventListener("scroll", onScrollOrResize);
-        window.removeEventListener("resize", onScrollOrResize);
-      }
-    };
-
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize, { passive: true });
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.clearTimeout(settleTimer);
-      observer?.disconnect();
-      window.removeEventListener("scroll", onScrollOrResize);
-      window.removeEventListener("resize", onScrollOrResize);
-    };
-  }, [ref, framerInView, revealed, rootMargin]);
-
-  return framerInView || revealed;
+  return useInView(ref, { once: true, amount: "some", margin: rootMargin });
 }
 
 /**
@@ -108,9 +38,9 @@ export function RollingText({
   const chars = Array.from(text);
 
   return (
-    <span className={`relative inline-flex overflow-hidden leading-none ${className}`}>
+    <span className={`relative inline-flex leading-none ${className}`}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden="true" className="inline-flex">
+      <span aria-hidden="true" className="inline-flex overflow-hidden">
         {chars.map((char, idx) => (
           <span
             key={`${idx}-${char}`}
@@ -139,17 +69,12 @@ export function RollingText({
  */
 export function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 30,
-    restDelta: 0.001,
-  });
 
   return (
     <motion.div
       aria-hidden="true"
-      style={{ scaleX, transformOrigin: "0% 50%" }}
-      className="fixed top-0 left-0 right-0 h-[2.5px] bg-[#0040c1] z-[60] pointer-events-none"
+      style={{ scaleX: scrollYProgress, transformOrigin: "0% 50%" }}
+      className="fixed top-0 left-0 right-0 h-[2.5px] cubicle-bar-cobalt z-[60] pointer-events-none"
     />
   );
 }
@@ -171,15 +96,15 @@ export function FizensPillButton({
 }) {
   const containerClasses =
     variant === "white"
-      ? "bg-white hover:bg-[#eff4ff] text-[#0040c1] shadow-[0_12px_28px_rgba(0,22,74,0.18)]"
+      ? "cubicle-btn-glass"
       : variant === "cobalt"
-      ? "bg-[#0040c1] hover:bg-[#003399] text-white shadow-[0_10px_28px_rgba(0,64,193,0.28)]"
-      : "bg-[#eff4ff] hover:bg-[#e0ebff] text-[#0040c1] shadow-[0_6px_22px_rgba(0,64,193,0.08)]";
+      ? "cubicle-btn-primary"
+      : "cubicle-btn-glass";
 
   const circleClasses =
     variant === "cobalt"
-      ? "bg-white text-[#0040c1]"
-      : "bg-[#0040c1] text-white group-hover:bg-[#003399]";
+      ? "cubicle-btn-glass"
+      : "cubicle-btn-primary";
 
   return (
     <Link
@@ -231,11 +156,11 @@ export function MaskedTextReveal({
               initial={{ y: "105%", rotate: 2.5 }}
               animate={active ? { y: "0%", rotate: 0 } : { y: "105%", rotate: 2.5 }}
               transition={{
-                duration: 0.62,
+                duration: 0.45,
                 delay: active ? delay + idx * stagger : 0,
                 ease: FIZENS_EASE,
               }}
-              className="inline-block will-change-transform origin-bottom-left"
+              className="inline-block origin-bottom-left"
             >
               {word}
             </motion.span>
@@ -284,11 +209,11 @@ export function FizensReveal({
           : { opacity: 0, y: safeY, x: safeX, scale }
       }
       transition={{
-        duration: 0.62,
+        duration: 0.44,
         delay: isActive ? delay : 0,
         ease: FIZENS_EASE,
       }}
-      className={`will-change-transform ${className}`}
+      className={className}
     >
       {children}
     </motion.div>
@@ -367,7 +292,7 @@ export function ScrollScaleReveal({
           delay: active ? delay : 0,
         }}
         style={{ transformOrigin: "50% 75%" }}
-        className="w-full h-full flex will-change-transform"
+        className="w-full h-full flex"
       >
         {children}
       </motion.div>
@@ -406,23 +331,18 @@ export function ScrollParallax({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 85,
-    damping: 20,
-    mass: 0.45,
-  });
 
-  const y = useTransform(smooth, [0, 1], [offset, -offset]);
-  const x = useTransform(smooth, [0, 1], [xOffset, -xOffset]);
-  const rotate = useTransform(smooth, [0, 1], [rotateFrom, rotateTo]);
-  const rotateY = useTransform(smooth, [0, 1], [rotateYFrom, rotateYTo]);
-  const scale = useTransform(smooth, [0, 1], [scaleFrom, scaleTo]);
+  const y = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
+  const x = useTransform(scrollYProgress, [0, 1], [xOffset, -xOffset]);
+  const rotate = useTransform(scrollYProgress, [0, 1], [rotateFrom, rotateTo]);
+  const rotateY = useTransform(scrollYProgress, [0, 1], [rotateYFrom, rotateYTo]);
+  const scale = useTransform(scrollYProgress, [0, 1], [scaleFrom, scaleTo]);
 
   return (
     <div ref={ref} style={{ perspective: 1100 }} className={className}>
       <motion.div
         style={{ y, x, rotate, rotateY, scale }}
-        className="w-full h-full will-change-transform"
+        className="w-full h-full"
       >
         {children}
       </motion.div>
@@ -446,15 +366,10 @@ export function ScrollKineticBand({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 82,
-    damping: 20,
-    mass: 0.45,
-  });
 
-  const topX = useTransform(smooth, [0, 1], [-420, 420]);
-  const bottomX = useTransform(smooth, [0, 1], [420, -420]);
-  const skewX = useTransform(smooth, [0, 0.5, 1], [-5, 0, 5]);
+  const topX = useTransform(scrollYProgress, [0, 1], [-420, 420]);
+  const bottomX = useTransform(scrollYProgress, [0, 1], [420, -420]);
+  const skewX = useTransform(scrollYProgress, [0, 0.5, 1], [-5, 0, 5]);
 
   return (
     <div
@@ -541,13 +456,8 @@ export function ScrollManifestoText({
     target: containerRef,
     offset: ["start 0.96", "end 0.68"],
   });
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 150,
-    damping: 26,
-    mass: 0.35,
-  });
 
-  const barScaleX = useTransform(smoothProgress, [0, 1], [0.06, 1]);
+  const barScaleX = useTransform(scrollYProgress, [0, 1], [0.06, 1]);
   const words = text.split(" ");
   const normalizedHighlights = new Set(highlightWords.map((w) => w.toLowerCase()));
 
@@ -562,7 +472,7 @@ export function ScrollManifestoText({
             <ManifestoWord
               key={`${index}-${word}`}
               word={word}
-              progress={smoothProgress}
+              progress={scrollYProgress}
               range={[start, end]}
               highlight={normalizedHighlights.has(cleanWord)}
               variant={variant}
@@ -575,7 +485,7 @@ export function ScrollManifestoText({
         <div className="h-[2px] w-full bg-[#e5e7eb] rounded-full overflow-hidden mb-8">
           <motion.div
             style={{ scaleX: barScaleX, transformOrigin: "0% 50%" }}
-            className="h-full w-full bg-[#0040c1]"
+            className="h-full w-full cubicle-bar-cobalt"
           />
         </div>
       )}

@@ -27,11 +27,12 @@ export default function Error({
         <div className="relative">
           <div className="w-20 h-20 rounded-3xl bg-surface-near-white border border-border-light p-4 shadow-xs flex items-center justify-center">
             <Image
-              src="/images/cubicle_logo.png"
+              src="/images/cubicle-logo.png"
               alt="Cubicle Logo"
               width={56}
               height={56}
-              className="object-contain"
+              unoptimized
+              className="object-contain block"
             />
           </div>
           <div className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs shadow-xs">

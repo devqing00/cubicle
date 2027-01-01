@@ -174,7 +174,8 @@ export default function HugeIcon({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill="currentColor"
+      fillOpacity={0.14}
       className={`shrink-0 ${className}`}
       {...props}
     >

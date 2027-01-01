@@ -38,10 +38,10 @@ function TestimonialCard({ item }: { item: TestimonialItem }) {
 }
 
 const statCards = [
-  { displayValue: "1,250+", label: "Live 1-on-1 spoken hours taught", accent: false },
-  { displayValue: "98.4%", label: "Target CEFR & exam readiness", accent: false },
-  { displayValue: "24h", label: "Penalty-free reschedule window", accent: true },
-  { displayValue: "4.9/5", label: "Verified learner session rating", accent: false },
+  { displayValue: "1,250+", label: "Speaking hours taught", accent: false },
+  { displayValue: "98.4%", label: "Exam pass rate", accent: false },
+  { displayValue: "24h", label: "Free reschedule window", accent: true },
+  { displayValue: "4.9/5", label: "Average rating", accent: false },
 ];
 
 export default function MetricsTestimonialsSection() {
@@ -50,18 +50,13 @@ export default function MetricsTestimonialsSection() {
     target: sectionRef,
     offset: ["start end", "end start"],
   });
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 84,
-    damping: 20,
-    mass: 0.45,
-  });
 
-  // Framer Motion scroll-velocity reactive skew layered over opposing scroll-scrubbed marquee drift
+  // Scroll-velocity reactive skew layered over opposing scroll-scrubbed marquee drift
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, { damping: 32, stiffness: 260 });
   const marqueeSkew = useTransform(smoothVelocity, [-1800, 1800], [-4.5, 4.5]);
-  const rowOneDrift = useTransform(smoothScroll, [0, 1], [280, -360]);
-  const rowTwoDrift = useTransform(smoothScroll, [0, 1], [-360, 280]);
+  const rowOneDrift = useTransform(scrollYProgress, [0, 1], [280, -360]);
+  const rowTwoDrift = useTransform(scrollYProgress, [0, 1], [-360, 280]);
 
   return (
     <section
@@ -71,13 +66,8 @@ export default function MetricsTestimonialsSection() {
       <div className="max-w-[1220px] mx-auto px-6">
         {/* Fizens Statistics Section */}
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <FizensReveal y={24} blur={false}>
-            <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-              Statistics
-            </p>
-          </FizensReveal>
           <MaskedTextReveal
-            text="Proven Momentum Across Every Track"
+            text="By the numbers"
             className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1]"
           />
         </div>
@@ -123,29 +113,10 @@ export default function MetricsTestimonialsSection() {
 
         {/* Testimonials Header + Rating Block */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
-          <div>
-            <FizensReveal y={24} blur={false}>
-              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1] mb-3">
-                Testimonials
-              </p>
-            </FizensReveal>
-            <MaskedTextReveal
-              text="Our Learners Talk About the Shift"
-              className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1] max-w-lg"
-            />
-          </div>
-
-          <FizensReveal delay={0.1} y={32}>
-            <div className="rounded-[24px] bg-[#f3f7ff] px-7 py-5 flex items-center gap-5 self-start md:self-auto">
-              <div className="font-heading text-3xl sm:text-4xl font-semibold text-[#0040c1] tabular-nums leading-none">
-                <VerticalScrollCounter value="4.9/5" />
-              </div>
-              <div className="text-xs text-[#3f3f46] leading-snug">
-                <p className="font-semibold text-[#171717]">Verified Student Reviews</p>
-                <p>Across Spanish, French, German &amp; English</p>
-              </div>
-            </div>
-          </FizensReveal>
+          <MaskedTextReveal
+            text="What students say"
+            className="font-heading text-3xl sm:text-5xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.1] max-w-lg"
+          />
         </div>
       </div>
 

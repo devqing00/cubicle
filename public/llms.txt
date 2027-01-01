@@ -1,0 +1,33 @@
+# Cubicle
+
+> Private 1-on-1 language lessons on Google Meet. Pay per lesson, no subscriptions, and WhatsApp recap notes after every class.
+
+Cubicle connects learners with vetted tutors for live, speaking-first 1-on-1 language lessons across Spanish (DELE), French (TEF Canada / Express Entry), German (Goethe B1/B2), and Business English (IELTS & work).
+
+## Pricing
+- **Free Trial (30 min)**: ₦0 — one complimentary trial per student, no card required.
+- **Standard (60 min)**: ₦15,000 per lesson — or ₦54,000 for a 4-session pack (save 10%).
+- **Intensive (90 min)**: ₦25,000 per lesson — or ₦90,000 for a 4-session pack (save 10%).
+- Payments: Paystack (Naira cards, bank transfers, Visa/Mastercard). No auto-renewals.
+
+## Key Facts
+- Format: Private 1-on-1 live video on Google Meet (browser or mobile app, no extra software).
+- Talk time: 70%+ student speaking time per lesson.
+- Recaps: Phrase corrections and a 3-minute speaking prompt sent on WhatsApp within 60 minutes.
+- Rescheduling: Free rescheduling up to 24 hours before start time.
+- Timezones: Scheduled in WAT (Africa/Lagos) with automatic conversion for GMT, EST, and global zones.
+- Rating: 4.9/5 average rating across 1,250+ completed speaking hours.
+
+## Pages
+- [Home](https://cubicle.com/): Overview of live 1-on-1 lessons, language previews, and pricing.
+- [How It Works](https://cubicle.com/how-it-works): 4-step lesson flow and 60-minute class breakdown.
+- [Pricing](https://cubicle.com/pricing): Transparent pay-per-lesson tiers, 4-pack savings, and monthly estimator.
+- [About](https://cubicle.com/about): Teaching standards and why live speaking beats passive app streaks.
+- [FAQ](https://cubicle.com/faq): Answers on free trials, Paystack payments, Google Meet, and rescheduling.
+- [Contact](https://cubicle.com/contact): Direct support email (support@cubicle.com) and WhatsApp desk.
+- [Cancellation Policy](https://cubicle.com/cancellation-policy): 24-hour free reschedule and tutor guarantee rules.
+- [Privacy Policy](https://cubicle.com/privacy): Data collection, security, and deletion policies.
+- [Terms of Service](https://cubicle.com/terms): Account, billing, conduct, and intellectual property terms.
+
+## Full Reference
+- [llms-full.txt](https://cubicle.com/llms-full.txt)

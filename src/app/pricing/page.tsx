@@ -12,7 +12,6 @@ import {
   MaskedTextReveal,
   ScrollScaleReveal,
 } from "@/components/motion/FizensPrimitives";
-import { useSmoothScroll } from "@/hooks/useSmoothScroll";
 import {
   computeComparisonMetrics,
   type CompetitorMode,
@@ -21,7 +20,6 @@ import { TuitionSynthesizer } from "@/components/studio/TuitionSynthesizer";
 import { CubicleSpatialSurface } from "@/components/ui/CubicleSpatialSurface";
 
 export default function PricingPage() {
-  useSmoothScroll();
   const [competitor, setCompetitor] = useState<CompetitorMode>("schools");
   const metrics = computeComparisonMetrics(competitor);
 
@@ -38,36 +36,16 @@ export default function PricingPage() {
           />
           <div className="relative z-10 max-w-[1220px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
-              <FizensReveal y={18} blur={false}>
-                <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
-                  Transparent Tuition
-                </p>
-              </FizensReveal>
-
               <MaskedTextReveal
                 as="h1"
-                text="Pay per session. No auto-renewals."
+                text="Pay per lesson. No subscriptions."
                 className="font-heading text-4xl sm:text-5xl lg:text-[62px] font-medium text-[#171717] leading-[1.05] tracking-[-0.035em]"
               />
 
               <FizensReveal delay={0.14} y={20}>
                 <p className="text-base sm:text-lg text-[#52525b] leading-relaxed max-w-xl">
-                  Start with a free 30-minute trial on Google Meet. Pick your lesson length and weekly pace to estimate your monthly cost and progress.
+                  Start with a free 30-minute trial. Choose your lesson length and weekly pace to estimate your monthly cost.
                 </p>
-              </FizensReveal>
-
-              <FizensReveal
-                delay={0.2}
-                y={20}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#52525b]"
-              >
-                <span className="font-medium text-[#171717]">
-                  ₦0 First 30-Min Trial
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>Paystack Naira &amp; Card Checkout</span>
-                <span aria-hidden="true">·</span>
-                <span>24h Penalty-Free Shifts</span>
               </FizensReveal>
             </div>
 
@@ -88,14 +66,9 @@ export default function PricingPage() {
         <section className="bg-white py-16 sm:py-24 px-6">
           <div className="max-w-[1220px] mx-auto">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-              <div className="max-w-2xl space-y-3">
-                <FizensReveal y={16} blur={false}>
-                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#0040c1]">
-                    Side-By-Side Proof
-                  </p>
-                </FizensReveal>
+              <div className="max-w-2xl">
                 <MaskedTextReveal
-                  text="Why per-session coaching beats rigid alternatives."
+                  text="How Cubicle compares."
                   className="font-heading text-3xl sm:text-4xl font-medium text-[#171717] tracking-[-0.03em] leading-[1.12]"
                 />
               </div>
@@ -130,7 +103,7 @@ export default function PricingPage() {
                         <motion.span
                           layoutId="pricing-compare-mode"
                           transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-full bg-[#0040c1]"
+                          className="absolute inset-0 rounded-full cubicle-surface-cobalt"
                         />
                       )}
                       <span className="relative z-10">{mode.label}</span>
